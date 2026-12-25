@@ -1,0 +1,19 @@
+# core (CPU-only parts: metrics, sampling, summaries, tests)
+numpy>=1.26
+scipy>=1.11
+pillow>=10
+pytest>=7
+
+# model inference (GPU)
+torch>=2.7
+torchvision>=0.19           # InternVL tiling transforms
+transformers==4.57.1        # every adapter is verified against this version
+accelerate>=1.0
+qwen-vl-utils>=0.0.11
+
+# data conversion
+pyarrow>=14
+
+# InternVL remote code
+einops
+timm
