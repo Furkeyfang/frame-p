@@ -12,8 +12,7 @@ IoU of eval.metrics) and the same paired bootstrap (frame_summary.paired).  Per 
   N3  every method cell at 1/9 and 1/18 with its budget use; FRAME-P (frame-r30-qd75) and FRAME r0 against the best
       in-budget baseline of the same ratio (budget use <= 1.02, >= 98% of the rows), paired bootstrap 95% CI;
       with the pointer-only cell (frame-r0-qd75) also the frame / pointer ablation (ABL).
-      Every method cell of these two models runs with the original position ids kept (tag <m>_kpid), also
-      PyramidDrop, whose official code re-indexes (analysis/official.py); its row is labelled accordingly.
+      The method cells of these two models are the ones with the original position ids kept (tag <m>_kpid).
 Cells still running are shown with their row count (n); a comparison needs both cells complete."""
 import argparse
 import json
@@ -31,7 +30,7 @@ MODELS = ["glm-4.6v-flash", "mimo-vl-7b"]
 OURS = ["frame-r30-qd75_kpid", "frame-r0-qd75_kpid", "frame-r0_kpid"]
 NAMES = {"none": "Uncompressed", "random_kpid": "Random", "resize": "Resize", "visionzip_kpid": "VisionZip",
          "divprune_kpid": "DivPrune", "fastv_kpid": "FastV", "fastv_rows_kpid": "FastV (row recomputed)",
-         "pdrop_kpid": "PyramidDrop (ids kept)", "ivcprune_kpid": "IVC-Prune", "frame-r0_kpid": "FRAME r0",
+         "pdrop_kpid": "PyramidDrop", "ivcprune_kpid": "IVC-Prune", "frame-r0_kpid": "FRAME r0",
          "frame-r0-qd75_kpid": "FRAME pointer only", "frame-r30-qd75_kpid": "FRAME-P (ours)"}
 # ablation: what the frame adds on top of the pointer, and what the pointer adds on top of neither (paired, same rows)
 ABL = [("frame-r30-qd75_kpid", "frame-r0-qd75_kpid", "frame (FRAME-P minus pointer only)"),

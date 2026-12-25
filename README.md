@@ -7,7 +7,7 @@ Paper: *Don't Lose the Reference: Preserving Visual Grounding under Token Compre
 This repository contains
 
 - **FRAME-P** (`eval/methods/frame.py`) for Qwen2.5-VL, Qwen3-VL, InternVL3.5, GLM-4.6V and MiMo-VL;
-- ports of the compared methods, each following its official code: FastV, PyramidDrop, SparseVLM, DART, IVC-Prune, S²Prune, VisionZip, VisPruner, DivPrune, CDPruner and Nüwa, plus the resize, random and grid baselines;
+- the eleven compared training-free methods, each ported with its official code and configuration: FastV, PyramidDrop, SparseVLM, DART, IVC-Prune, S²Prune, VisionZip, VisPruner, DivPrune, CDPruner and Nüwa, plus the resize, random and grid baselines;
 - the tools that build the **GRIP** grounding benchmark from ten public datasets (`data/`);
 - the **origin attribution probe** and the controlled keep sets of the analysis (`scripts/make_*_sets.py`, `mech/`);
 - the scripts that turn prediction files into the tables of the paper (`analysis/`).
@@ -60,6 +60,8 @@ python -m eval.run --model qwen2.5-vl-7b --method hyb-frame-r30-qd75 --kpid on -
 | `glm-4.6v-flash` | `frame-r0-qd75` | 23 |
 | `mimo-vl-7b` | `frame-r0-qd75` | 22 |
 
+The pruning layer K is not tuned: it is the layer at which IVC-Prune prunes. FRAME-base, the first row of the ablation (pruning at layer K with instruction attention alone, no frame and no pointer probe), is `frame-r0`.
+
 `-r30` is the frame share ρ = 0.30 (row 0 of the token grid, at most half the row); `-r0` uses no explicit frame; `-qd75` scores the tokens with λ = 0.75 of the pointer probe's attention and 0.25 of the instruction's. `--kpid on` keeps the original position ids of the retained tokens. Every option is listed at the top of `eval/methods/frame.py`.
 
 Notes on the models:
@@ -83,7 +85,7 @@ Method names: `fastv` `pdrop` `sparsevlm` `dart` `ivcprune` `s2prune` `visionzip
 
 ## GRIP
 
-GRIP has 4,597 referring expressions from RefCOCO, RefCOCO+, RefCOCOg, Ref-L4, gRefCOCO, CrowdHuman, VisDrone, DIOR-RSVG, Flickr30k Entities and PACO-LVIS (`data/DATA_CARD.md`, `data/schema.md`).
+GRIP has 4,597 referring expressions on eight capability axes (scale, crowded scenes and distractors, attributes and parts, relations, long expressions, no target, multiple targets, cross-domain grounding), drawn from RefCOCO, RefCOCO+, RefCOCOg, Ref-L4, gRefCOCO, CrowdHuman, VisDrone, DIOR-RSVG, Flickr30k Entities and PACO-LVIS (`data/DATA_CARD.md`, `data/schema.md`).
 
 ```bash
 python -m data.convert_refcoco --raw data/refcoco_raw --split testA --out data/refcoco     # one converter per source
@@ -94,13 +96,13 @@ python -m scripts.make_dev_subsets --data data                                  
 python -m scripts.make_stdref --name test --splits refcoco/refcoco_testA ...               # standard RefCOCO/+/g test file
 ```
 
-Splits: `v2_dev` (1,378) is the dev split of the paper, `v2_tune` (600) is used to choose the settings of FRAME-P (frame share ρ and λ), and `v2_test_rest` (2,619) is the held-out split. `python scripts/make_smoke_set.py --out data/smoke --n 12` writes a synthetic set for checking the pipeline without any dataset. `python -m eval.run --model dummy --method random --split data/smoke/smoke.jsonl --out preds/smoke` then runs the pipeline on it without a GPU.
+Splits: dev (`v2_dev`, 1,378 expressions, 1,198 with a target) is the split results are reported on; tune (`v2_tune`, 600) is the split on which every design choice of FRAME-P is made; held-out (`v2_test_rest`, 2,619 expressions, 2,199 with a target) confirms the two lowest ratios. The splits share no expression, although images can recur with different expressions. `python scripts/make_smoke_set.py --out data/smoke --n 12` writes a synthetic set for checking the pipeline without any dataset. `python -m eval.run --model dummy --method random --split data/smoke/smoke.jsonl --out preds/smoke` then runs the pipeline on it without a GPU.
 
 ## Calibration
 
-FRAME-P needs no training. Its two shared settings were chosen on `v2_tune`: the frame share ρ per model (`analysis/paper/frame_share_pairs.py`, `analysis/paper/shared_frame_share.py`) and λ = 0.75. `scripts/dump_ptr_heads.py`, `scripts/dump_row_maps.py` and `scripts/locate_heads.py` dump the attention maps of the uncompressed model that the offline studies read (`analysis/row0_attention.py`, `analysis/frame_ptr_heads.py`); the head rankings in `eval/methods/frame_heads/` are used only by the `-ph` and `-eh` variants.
+FRAME-P is training-free. The shared weight λ = 0.75 is selected on tune, and the frame share ρ ∈ {0, 0.20, 0.25, 0.30} is selected per model on tune by mean accuracy at 1/9 and 1/18 (`analysis/paper/frame_share_pairs.py`, `analysis/paper/shared_frame_share.py`). The pruning layer is not tuned. `scripts/dump_ptr_heads.py`, `scripts/dump_row_maps.py` and `scripts/locate_heads.py` dump the attention maps of the uncompressed model that the offline studies read (`analysis/row0_attention.py`, `analysis/frame_ptr_heads.py`); the head rankings in `eval/methods/frame_heads/` are used only by the `-ph` and `-eh` variants.
 
-The pointer probe is the fixed start of each model's own answer (`_answer_prefix_text` in the adapters). It was read off the answers of the uncompressed model on dev before any FRAME-P run: nearly all Qwen and InternVL answers begin with the same prefix, and GLM-4.6V restates the expression in one fixed sentence (checked on its first 40 dev answers). The probe is therefore not tuned, but it is the one part of FRAME-P that was fixed by looking at dev outputs; the held-out split was not used for it.
+The pointer probe is the model's fixed answer prefix (`_answer_prefix_text` in the adapters). It is used only to score tokens and is removed before generation, so the answer is not constrained.
 
 ## Origin attribution probe and controlled keep sets
 
@@ -129,11 +131,14 @@ The builders that derive sets from a method's keep set read its prediction files
 
 ## Evaluation protocol
 
-- **Budget.** Every method gets B = ceil(N r) visual tokens per image. Multi-stage methods (PyramidDrop, IVC-Prune, Nüwa, FRAME-P) are counted by the tokens left after their last stage. SparseVLM follows its official schedule, which defines the budget as an average over layers and exists only for 1/3, 2/9, 1/6 and 1/9; it ends with fewer tokens than B. The summaries print the measured budget use of every cell, and a cell can be the reference of a comparison only if its budget use is at most 1.02 and at least 98% of its rows are complete.
-- **Position ids.** `--kpid both` runs each method twice: with the retained tokens renumbered (`<method>`) and with their original position ids (`<method>_kpid`). `analysis/official.py` marks the cell that matches the method's official code as official and the other one as a variant; methods whose official code leaves the setting open keep both cells. The official code of PyramidDrop and SparseVLM renumbers, so `pdrop_kpid` and `sparsevlm_kpid` are variants: they are not the reference in the main tables, but they are in the same prediction tree, and `python -m analysis.frame_summary ... --refs pdrop_kpid` scores FRAME-P against any cell. On GLM-4.6V and MiMo-VL, for which no method has official code, every method runs with the original ids and the PyramidDrop row is labelled "ids kept".
-- **Prompts.** Each model runs with its official grounding prompt. For Qwen2.5-VL, Qwen3-VL, InternVL3.5 and MiMo-VL the single-object or the multiple-instance prompt is chosen from the number of annotated targets of the sample, for every method alike. On GLM-4.6V the prompt is the same in both cases, and FRAME-P's probe sentence is singular or plural by the same rule.
-- **Scoring.** A sample with a target is correct when the best predicted box has IoU of at least 0.5 with the ground truth. Rows whose generation raised an error (for example out of memory) and answers without a parsable box count as wrong; `--retry-errors` runs such rows again. Generation stops after 128 new tokens (`--max-new-tokens`).
-- **Diagnostic options.** The options of FRAME-P that read the ground-truth box (`-oe`, `-ol`, `-og`, `-os`, `-or`) and the `+gtbox` / `+gtring` anchors are oracles for analysis. No reported FRAME-P number uses them.
+The protocol is that of the paper (supplement, *Model and Baseline Settings* and *Prompts, Decoding and Scoring*).
+
+- **Budget.** The visual-token budget is B = ceil(rN), where N is the number of visual tokens at the original resolution. Configurations that exceed this budget by more than 2% on average are excluded from the ranking; the summaries print the measured budget use of every cell. SparseVLM uses its released budget settings, which have no 1/18 entry.
+- **Position ids.** `--kpid both` runs a method twice: with the kept tokens renumbered (`<method>`) and with their original position ids (`<method>_kpid`). Each baseline is reported in its official configuration, recorded in `analysis/official.py`. When a baseline's official settings do not specify whether kept tokens retain their original position ids or are renumbered, both variants are run and the stronger one is reported.
+- **Prompts.** Every model is queried with the grounding prompt of its official release and its chat template unchanged. Expressions with exactly one target use the single-target prompt; expressions with several targets or with none use the multi-target prompt where the model has one. MiMo-VL uses the prompt of Qwen2.5-VL, GLM-4.6V has a single prompt, and both run with thinking mode off.
+- **Decoding.** All models decode greedily for at most 128 new tokens; the Qwen models keep the repetition penalty of their official generation configuration. The prompt, the decoding rule and the parser are the same for the uncompressed model and for every method.
+- **Scores.** Acc@0.5 is the share of expressions with a target for which the first predicted box has an IoU of at least 0.5 with a target (the best-matching one when there are several); an answer with no box is a miss. mIoU averages the same IoU, with 0 for an answer with no box. N-acc is the share of no-target expressions answered with no box. Differences are assessed with paired bootstrap 95% confidence intervals and Holm correction.
+- **Diagnostics.** The origin attribution probe and the controlled keep sets use ground-truth target regions offline. They are distinct from the answer-prefix pointer probe used during inference, and so are the options of FRAME-P that read the ground-truth box (`-oe`, `-ol`, `-og`, `-os`, `-or`) and the `+gtbox` / `+gtring` anchors; no reported FRAME-P number uses them.
 
 ## Tables
 
