@@ -146,6 +146,10 @@ Timing protocol: one process alone on its GPU, batch size 1, `GRIP_TTFT=1 python
 
 The general vision-language benchmarks of the paper (MMMU, ScienceQA, MME, MMBench, POPE) were run with a separate evaluation harness that is not part of this repository.
 
+## License
+
+The code in this repository is released under the MIT License (see `LICENSE`). The datasets that GRIP draws from, the model checkpoints and the compared methods keep their own licences.
+
 ## Citation
 
 The BibTeX entry will be added with the paper link.
