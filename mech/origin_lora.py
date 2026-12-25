@@ -1,4 +1,4 @@
-"""Root-cause experiment R4 (11-15): is the path of the origin set by training?  A causal test on Qwen2.5-VL-7B.
+"""Root-cause experiment R4: is the path of the origin set by training?  A causal test on Qwen2.5-VL-7B.
 
 Two LoRA fine-tunes of the language model on the same grounding samples, same steps, same amount of position-id noise;
 they differ only in WHICH visual tokens get the noise:

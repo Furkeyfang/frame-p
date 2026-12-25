@@ -41,7 +41,7 @@ REGISTRY: Dict[str, Type[Compressor]] = {
     "grid": GridPool,
     "resize": ResizeDown,
     "fastv": FastV,
-    "fastv_rows": FastVRows,                    # same criterion, query row recomputed (no eager maps; 2026-10-24)
+    "fastv_rows": FastVRows,                    # same criterion, query row recomputed (no eager maps)
     "pdrop": PyramidDrop,                       # official multi-stage port (eval/methods/pdrop.py)
     "pdrop1": PyramidDropSingleStage,           # legacy single-stage variant (not used in the paper)
     "sparsevlm": SparseVLM,                     # official v1 port, 3 stages + recycling (eval/methods/sparsevlm.py)
@@ -91,7 +91,7 @@ def get_method(spec: str, ratio: float, keep_position_ids: bool = False, seed: i
     sqrt(r) of its tokens, then apply <spec> with keep ratio sqrt(r) on the resized image
     (adapters read `pre_resize`).  Keeps both steps in their well-behaved regime.
 
-    "up<f>-<spec>" (2026-11-02, resolution probe; Qwen adapters only): UPSCALE the input to f x the pixels the image
+    "up<f>-<spec>" (resolution probe; Qwen adapters only): UPSCALE the input to f x the pixels the image
     gets at the default setting (min = max pixels, so images below the pixel cap are enlarged too), then apply <spec>
     with keep ratio r / f, so the kept tokens match <spec> at ratio r on the default input (r up to f; r = f keeps
     every token = the unpruned model at f x pixels).  Asks whether the unpruned model is resolution-limited and
@@ -139,7 +139,7 @@ def get_method(spec: str, ratio: float, keep_position_ids: bool = False, seed: i
         return AnchorQuota(ratio, base, _ANCHORS[m["anchor"]](), quota=quota, anchor_name=m["anchor"])
     if spec in TWO_STAGE:
         return TWO_STAGE[spec](ratio=ratio, keep_position_ids=keep_position_ids, seed=seed, **kw)
-    if spec.startswith("nuwa-x"):         # 11-08: E8 on official Nüwa (eval/methods/nuwa_strip.py), an intervention
+    if spec.startswith("nuwa-x"):         # E8 on official Nüwa (eval/methods/nuwa_strip.py), an intervention
         from .nuwa_strip import NUWA_STRIP
         if spec not in NUWA_STRIP:
             raise KeyError(f"unknown Nüwa strip arm '{spec}'. known: {sorted(NUWA_STRIP)}")

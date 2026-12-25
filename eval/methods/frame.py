@@ -573,7 +573,7 @@ class FRAME(Compressor):
         ceil(expand * k) tokens by s (-inf = frame / seeds excluded); inside it, tokens on a coarser lattice of their
         view's grid first (level = min(tz(row), tz(col)), the spread_2d levels), each level by score -- a uniform
         skeleton over the region, then the densest scores.  Keeps the target's extent when the target is larger than
-        the budget (analysis/frame_extent.py: accuracy rises with the kept GT tokens' extent)."""
+        the budget (accuracy rises with the kept GT tokens' extent)."""
         import torch
         n_ok = int(torch.isfinite(s).sum())
         m = min(n_ok, max(k, int(math.ceil(self.expand * k))))

@@ -47,7 +47,7 @@ GRID = {"qwen2.5-vl-7b": (28, 256 * 28 * 28, 1280 * 28 * 28), "qwen2.5-vl-3b": (
 
 
 def token_grid(s, model: str):
-    """LLM token grid of the uncompressed input (rows saved before 2026-10-23 carry no visual_grids).  Qwen3-VL: the
+    """LLM token grid of the uncompressed input (rows saved in an earlier version carry no visual_grids).  Qwen3-VL: the
     adapter's qwen_vl_utils step resizes to multiples of 28 first, then the Qwen3 processor to multiples of 32."""
     f, lo, hi = GRID[model]
     if model.startswith("qwen3"):

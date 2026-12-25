@@ -1,5 +1,5 @@
 """Summary of the P6 GT-free add-on runs: image-frame anchors and predicted-box refill (scripts/make_role_sets.py,
-families anchor / refill; slurm/plans/roles_p6.plan) plus the keep-all position controls (roles_p7.plan).
+families anchor / refill; roles_p6.plan) plus the keep-all position controls (roles_p7.plan).
 
 python -m analysis.p6_summary --preds $E/preds/v2 --roles-preds $E/preds/v2_roles --split $E/data/v2_dev.jsonl \
     --sets $E/sets --model qwen2.5-vl-7b --out $E/reports/p6

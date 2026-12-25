@@ -100,7 +100,7 @@ class Compressor(abc.ABC):
         return f"{self.name}{suffix}"
 
     def n_keep(self, n: int) -> int:
-        # - 1e-6: the plans pass ratios as decimals (1/18 as 0.0555555556 > 1/18), and before 2026-10-30 ceil() then kept
+        # - 1e-6: the plans pass ratios as decimals (1/18 as 0.0555555556 > 1/18), and in an earlier version ceil() then kept
         # one extra token whenever N was a multiple of 18 (e.g. 1296 -> 73).  ceil itself is our rule (B: the official
         # codes round or floor their own counts); the tolerance makes the decimal plans give ceil(N r) of the fraction.
         return max(1, int(math.ceil(n * self.ratio - 1e-6)))

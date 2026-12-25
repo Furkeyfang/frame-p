@@ -1,9 +1,9 @@
-"""FRAME-P's score maps plus the visual tokens' hidden states at the pruning layer, for offline target-EXTENT studies
-(scratch feat_extent.py).  GPU, one model per process, calibration split only (v2_tune).
+"""FRAME-P's score maps plus the visual tokens' hidden states at the pruning layer, for offline target-EXTENT studies.
+GPU, one model per process, calibration split only (v2_tune).
 
-Why (11-02 15:00): half of FRAME-P's residual 1/18 losses against the unpruned model are boxes shrunk around a target
+Why: half of FRAME-P's residual 1/18 losses against the unpruned model are boxes shrunk around a target
 whose kept tokens span too little of it, and neither the pointer nor the instruction rows' attention covers more of
-the target (scratch xspread_p.py: spreading inside the top-scored region does not widen the kept extent).  The hidden
+the target (spreading inside the top-scored region does not widen the kept extent).  The hidden
 states at layer K may: tokens of one object should be similar there.  For every single-image sample with >= 1 target
 a keep-all probe AT FRAME's layer K records ptr (n,) = the pointer row's layer K-1 attention over the image and pre
 (n,) = the instruction rows' mean (heads averaged, each normalized over the image), feat (n, D) = the layer-K input

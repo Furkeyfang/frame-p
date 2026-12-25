@@ -1,4 +1,4 @@
-"""Standard RefCOCO / RefCOCO+ / RefCOCOg results (11-08).
+"""Standard RefCOCO / RefCOCO+ / RefCOCOg results.
 
   python -m analysis.std_table --preds $E/preds/stdref --split $E/data/stdref/stdref_test.jsonl \
       --tune $E/data/v2_tune.jsonl --out reports/v5/std_test

@@ -1,4 +1,4 @@
-"""GLM-4.6V / MiMo-VL on GRIP dev at 2/9 and 1/3 (11-17): Acc@0.5 over the samples with a target, budget use,
+"""GLM-4.6V / MiMo-VL on GRIP dev at 2/9 and 1/3: Acc@0.5 over the samples with a target, budget use,
 FRAME-P (frame-r0-qd75) minus each cell, paired bootstrap.  Same helpers as analysis.newmodels_summary.
 python -m analysis.paper.new_models_high_ratio $E/preds/v5_new $E/data/v2_dev.jsonl"""
 import sys

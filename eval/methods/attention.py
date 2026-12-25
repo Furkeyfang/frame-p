@@ -41,7 +41,7 @@ class FastV(Compressor):
 
 
 class FastVRows(FastV):
-    """FastV with the same criterion and selection, scored without eager attention (added 2026-10-24).
+    """FastV with the same criterion and selection, scored without eager attention.
 
     Official FastV reads ONE row of layer K-1's attention map: the last prompt token's row, heads averaged, image
     columns.  The eager path ("fastv") gets it by running the model with eager attention, which materialises a
@@ -71,9 +71,8 @@ class FastVRows(FastV):
 class PyramidDrop(Compressor):
     """Xing et al. 2025: progressive dropping at several layers with a ratio schedule.
 
-    The harness currently supports a single pruning layer per forward; multi-stage
-    schedules need the adapter to register one hook per stage.  We expose the schedule
-    here and let the adapter iterate `stages`.  TODO(E0.2): multi-stage hooks in Qwen25VL.
+    Single-stage variant ("pdrop1", not used in the paper): one pruning layer per forward.  The official
+    multi-stage port is eval/methods/pdrop.py.
     """
     name = "pdrop"
     stage = "llm_layer"

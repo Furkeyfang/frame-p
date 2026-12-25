@@ -1,4 +1,4 @@
-"""Efficiency benchmark E1 (11-08): measured latency, TTFT and memory, with the
+"""Efficiency benchmark E1: measured latency, TTFT and memory, with the
 theoretical prefill FLOPs, for every cell under one --root (eval.run output, single process alone on one GPU, batch 1,
 the same first --limit samples of data/stdref/stdref_test.jsonl in every cell, GRIP_TTFT=1).
 

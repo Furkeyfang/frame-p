@@ -41,7 +41,7 @@ class VisionZip(Compressor):
 
 
 class VisPruner(Compressor):
-    """Pre-2026-10-23 variant ("vispruner_norm"; the official port is methods/vispruner.py): important tokens by the
+    """Earlier variant ("vispruner_norm"; the official port is methods/vispruner.py): important tokens by the
     feature-norm proxy, then a max-min greedy (not the official iterative a / b matching) for the diverse set.
     alpha = share of budget for important.
 

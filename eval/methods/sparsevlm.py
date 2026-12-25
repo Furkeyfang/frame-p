@@ -1,5 +1,5 @@
 """SparseVLM (Zhang et al., ICML 2025), ported from the official code (default v1 mode); the earlier single-layer
-simplification is kept as SparseVLMLite ("sparsevlm_lite", results before 2026-10-23).
+simplification is kept as SparseVLMLite ("sparsevlm_lite", not used in the paper).
 
 Source: github.com/Gumpest/SparseVLMs @a9e7142 (2026-07-30; USE_VERSION unset = "1_0", the ICML method)
   llava/model/language_model/modelling_sparse_llama.py LlamaModel.forward, lines 195-320:
@@ -164,7 +164,7 @@ class SparseVLM(Compressor):
 
 
 class SparseVLMLite(Compressor):
-    """Pre-2026-10-23 simplification: single pruning layer, raters = the instruction tokens with the largest
+    """Earlier simplification: single pruning layer, raters = the instruction tokens with the largest
     attention mass, no recycling.  Requires ctx.extra["attn_text_to_visual"] (T x N, eager attention at layer k-1)."""
     name = "sparsevlm_lite"
     stage = "llm_layer"

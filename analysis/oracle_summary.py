@@ -9,10 +9,10 @@ rule − the best official cell overall, − the best official input-stage cell 
 budget, paired bootstrap 95% CIs (1000, seed 0).  "over budget" = an official cell keeping > 1% more tokens on average than
 the oracle's exact n_keep (InternVL resize keeps 256 at every ratio).
 "diag" = our late<k>- drop-depth diagnostics of encoder-stage methods (M9): listed, never taken as the best official.
-"official" (since 2026-10-30, analysis/official.py): only the cell in the method's official position configuration
+"official" (analysis/official.py): only the cell in the method's official position configuration
 (e.g. FastV / IVC-Prune kept ids, PyramidDrop / SparseVLM re-indexed), both cells of a method without an official
 position setting (VisPruner, DivPrune; VisionZip / CDPruner off Qwen), and the baselines.  "variant" cells (the other
-position setting) are ranked but never taken as the best official -- before 10-30 pdrop_kpid was, wrongly.
+position setting) are ranked but never taken as the best official.
 
     python -m analysis.oracle_summary --preds $E/preds/v2 --roles-preds $E/preds/v2_roles \
         --split $E/data/v2_dev_singlebox.jsonl --sets $E/sets --out $E/reports/xarch/oracle.md

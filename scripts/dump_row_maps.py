@@ -1,5 +1,5 @@
 """Per QUERY ROW attention maps of the uncompressed model at a few layers, for testing offline which instruction tokens
-should score FRAME's evidence (analysis/frame_rows.py).  GPU, one model per process, calibration split only (v2_tune).
+should score FRAME's evidence.  GPU, one model per process, calibration split only (v2_tune).
 
 FRAME's -ea score averages the attention of EVERY instruction token after the image ("Locate {expr}, output its bbox
 coordinates using JSON format." plus the chat template's closing tokens), so the referring expression's few tokens are
@@ -7,7 +7,7 @@ outvoted by ~15 template tokens.  This dump keeps the rows apart: for every sing
 keep-all probe at the last layer (scripts/locate_heads.HeadProbe's mechanics, as scripts/dump_layer_maps.py) records,
 for each layer in --layers, the (R, n) map = each query row's attention over the image tokens, heads averaged, not
 normalized (frame.FRAME._attention_scores before its row mean), plus the GT token offsets and the grid.  The rows are
-FRAME's query_rows (vision_end + 2 .. the last prompt token); analysis/frame_rows.py labels them by re-tokenizing the
+FRAME's query_rows (vision_end + 2 .. the last prompt token); they can be labelled by re-tokenizing the
 prompt with the model's own chat template.
 
   python -m scripts.dump_row_maps --model qwen2.5-vl-7b --model-path ... --split $E/data/v2_tune.jsonl \
@@ -30,8 +30,8 @@ from eval.schema import load_samples
 from scripts.locate_heads import HeadProbe
 
 ANSWER_PREFIX = {"qwen-json": '```json\n[\n\t{"bbox_2d": [',
-                 # 11-02: a dummy top-left corner after the prefix -- the last token is then about to write x2 (the right
-                 # edge); a probe only (dropped before any answer would be generated), for analysis/frame_rows.py
+                 # a dummy top-left corner after the prefix -- the last token is then about to write x2 (the right
+                 # edge); a probe only (dropped before any answer would be generated)
                  "qwen-json-x2": '```json\n[\n\t{"bbox_2d": [0, 0,'}
 
 

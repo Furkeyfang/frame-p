@@ -153,10 +153,10 @@ class Qwen3VL(Qwen25VL):
                  visual_pos_masks=vis_mask.view(1, -1), deepstack_visual_embeds=deepstack)
         cache = out.past_key_values
         logits = head(out.last_hidden_state[:, -1])
-        mark_first_logits(self, logits)          # GRIP_TTFT=1 only: the first logits exist (11-23)
+        mark_first_logits(self, logits)          # GRIP_TTFT=1 only: the first logits exist
         gen = [int(logits.argmax())]
         start, L = int(pos.max()) + 1, embeds.shape[1]
-        eos = self.model.generation_config.eos_token_id      # official stop ids [151645, 151643] (151643 added 2026-10-30)
+        eos = self.model.generation_config.eos_token_id      # official stop ids [151645, 151643]
         stops = {self.im_end_id, tok.eos_token_id} | set(eos if isinstance(eos, (list, tuple)) else [eos])
         for t in range(1, self.max_new_tokens):
             if gen[-1] in stops:

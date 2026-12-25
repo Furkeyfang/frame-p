@@ -16,7 +16,7 @@ python -m eval.run --model qwen2.5-vl-7b --method divprune+gtring20 --ratios 0.2
 python -m eval.run --model qwen2.5-vl-7b --method given-loro_gcore --ratios 1 --kpid both --split data/v2_dev.jsonl
 
 # pipeline smoke test without a GPU
-python -m eval.run --model dummy --method random --ratios 0.25 0.5 --split tests/fixtures/mini.jsonl --out /tmp/preds
+python -m eval.run --model dummy --method random --ratios 0.25 0.5 --split data/smoke/smoke.jsonl --out preds/smoke
 
 Runs are resumable: existing bench_ids in the output file are skipped.
 """

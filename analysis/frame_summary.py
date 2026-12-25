@@ -49,7 +49,7 @@ def budget_use(root: Path, model: str, keep) -> dict:
     RESIZED count as n_visual_tokens_full (kept == full), which would put every resize cell at budget use ~1/r."""
     # r comes from the file name (retain0.0555556: 6 significant digits, 4e-8 above 1/18), so N r overshoots an integer
     # by more than the 1e-6 of Compressor.n_keep once N > ~23, and ceil counted one token too many whenever 18 | N
-    # (11-11).  Snap r to its fraction, as the plans' 10-digit decimals give n_keep the fraction.
+    #.  Snap r to its fraction, as the plans' 10-digit decimals give n_keep the fraction.
     snap = lambda r: (lambda q: float(q) if abs(float(q) - r) < 1e-5 else r)(Fraction(r).limit_denominator(1000))  # noqa: E731
     preds = load_preds(root, model)
     n_full = {bid: p["n_visual_tokens_full"] for tag, by_r in preds.items() if not tag.startswith(("resize", "hyb", "up"))

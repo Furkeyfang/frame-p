@@ -1,5 +1,5 @@
 """Read-only: refusal (N-acc on no-target samples) and Acc@0.5 (target samples) of every method cell of one model,
-with the paired difference FRAME-P minus the method.  Same definitions as score_fill.py ("ho" part).
+with the paired difference FRAME-P minus the method.
 
 python -m analysis.paper.no_target <model> <split.jsonl> <official preds root> <ours preds root> <ours tag> <ratio> [<ratio> ...]
 """

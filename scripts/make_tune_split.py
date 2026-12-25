@@ -1,4 +1,4 @@
-"""Tuning split for our method (2026-11-01): FRAME's few options (layer, frame share, query rows, smoothing) are chosen on
+"""Tuning split for our method: FRAME's few options (layer, frame share, query rows, smoothing) are chosen on
 samples that the reported dev numbers never see.  Draws n samples with >= 1 target from v2_test (seed 0) ->
 data/v2_tune.jsonl; the other v2_test rows -> data/v2_test_rest.jsonl (kept untouched for a final held-out check).
 

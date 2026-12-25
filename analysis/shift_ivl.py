@@ -1,4 +1,4 @@
-"""Origin probe, phase 2 (2026-11-18): how InternVL3.5's box moves when the 1-D ids or the features of one group of
+"""Origin probe, phase 2: how InternVL3.5's box moves when the 1-D ids or the features of one group of
 kept tokens are shifted (scripts/make_shift_sets_ivl.py).  analysis.shift_summary for the tiled layout.
 
 Per cell, against the zero-shift cell of its prefix on the same samples (both answered a box): dy = shift of the first

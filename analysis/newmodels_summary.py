@@ -1,4 +1,4 @@
-"""New models on GRIP-v2 dev (11-11): GLM-4.6V-Flash and MiMo-VL-7B-RL-2508.
+"""New models on GRIP-v2 dev: GLM-4.6V-Flash and MiMo-VL-7B-RL-2508.
 
 python -m analysis.newmodels_summary --preds $E/preds/v5_new --split $E/data/v2_dev.jsonl [--out f.md]
 
@@ -11,7 +11,9 @@ IoU of eval.metrics) and the same paired bootstrap (frame_summary.paired).  Per 
       paper's row-0 claim).  Kept and re-indexed ids; paired differences of row 0 / last row against that placebo;
   N3  every method cell at 1/9 and 1/18 with its budget use; FRAME-P (frame-r30-qd75) and FRAME r0 against the best
       in-budget baseline of the same ratio (budget use <= 1.02, >= 98% of the rows), paired bootstrap 95% CI;
-      (11-13) with the pointer-only cell (frame-r0-qd75) also the frame / pointer ablation (ABL).
+      with the pointer-only cell (frame-r0-qd75) also the frame / pointer ablation (ABL).
+      Every method cell of these two models runs with the original position ids kept (tag <m>_kpid), also
+      PyramidDrop, whose official code re-indexes (analysis/official.py); its row is labelled accordingly.
 Cells still running are shown with their row count (n); a comparison needs both cells complete."""
 import argparse
 import json
@@ -24,19 +26,19 @@ from analysis.frame_summary import budget_use, correct_by_cell, paired
 from eval.schema import load_samples
 
 MODELS = ["glm-4.6v-flash", "mimo-vl-7b"]
-# 11-13: frame-r0-qd75 = pointer only, no frame (the InternVL FRAME-P setting; slurm/plans/v5_newm_ptr.plan).  It is one of
+# frame-r0-qd75 = pointer only, no frame (the InternVL FRAME-P setting).  It is one of
 # ours, never a baseline: it must stay out of the best-baseline pool below.
 OURS = ["frame-r30-qd75_kpid", "frame-r0-qd75_kpid", "frame-r0_kpid"]
 NAMES = {"none": "Uncompressed", "random_kpid": "Random", "resize": "Resize", "visionzip_kpid": "VisionZip",
          "divprune_kpid": "DivPrune", "fastv_kpid": "FastV", "fastv_rows_kpid": "FastV (row recomputed)",
-         "pdrop_kpid": "PyramidDrop", "ivcprune_kpid": "IVC-Prune", "frame-r0_kpid": "FRAME r0",
+         "pdrop_kpid": "PyramidDrop (ids kept)", "ivcprune_kpid": "IVC-Prune", "frame-r0_kpid": "FRAME r0",
          "frame-r0-qd75_kpid": "FRAME pointer only", "frame-r30-qd75_kpid": "FRAME-P (ours)"}
-# 11-13 ablation: what the frame adds on top of the pointer, and what the pointer adds on top of neither (paired, same rows)
+# ablation: what the frame adds on top of the pointer, and what the pointer adds on top of neither (paired, same rows)
 ABL = [("frame-r30-qd75_kpid", "frame-r0-qd75_kpid", "frame (FRAME-P minus pointer only)"),
        ("frame-r0-qd75_kpid", "frame-r0_kpid", "pointer (pointer only minus FRAME r0)")]
 SETS = [("given-only_gall", "target + random fill"), ("given-only_gall_rndgw", "target + matched random"),
         ("given-only_gall_top", "target + row 0"), ("given-only_gall_bottom", "target + last row")]
-REF, DIFFS = "target + matched random", ["target + row 0", "target + last row"]     # 11-12: the paper's placebo
+REF, DIFFS = "target + matched random", ["target + row 0", "target + last row"]     # the paper's placebo
 
 
 def base(tag: str) -> str:

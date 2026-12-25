@@ -20,7 +20,7 @@ Rule = make_role_sets fam_only / fam_frame: budget B = max(1, ceil(N / 9)); the 
 (over_budget = 1 when they alone exceed B: no fill), then random tokens of the rest up to B, tier by tier
 ONLY_FILL_TIERS (bg first; fill_short = fill tokens outside bg), rng_for(bench_id, seed) fresh per (set, sample).
 G = the g_edge U g_core tokens of analysis/token_roles.py.  (gt_plus on Qwen2.5-VL-7B's Items reproduces $E/sets/only_gall
-and only_gall_top token for token, 1019 / 1019 samples, checked 2026-10-28.)  About half of the samples are over budget
+and only_gall_top token for token, 1019 / 1019 samples.)  About half of the samples are over budget
 (the GT box alone exceeds B), as for Qwen2.5-VL-7B's only_gall: those lines keep the named tokens only.
 Count-matched placebo of a top variant V (rnd_plus; the Qwen2.5-VL-7B dissect only_gall_rndgw rule of
 make_role_sets dissect_extra / fam_dissect_frame, applied with the model's top rows T): k = |X_V minus G| for V's extra
@@ -32,7 +32,7 @@ the fill.  Count match: |named| = |G| + k = V's |named| unless n_short > 0, henc
 tokens and are over budget on the same samples (every non-GT role is a fill tier, so the fill pool outside T U named
 holds >= N - |T| - |named| >= B - |named| tokens whenever |T| <= N - B: gh >= 2 on Qwen3-VL, |T| = N / 16 on InternVL).
 V's own fill (gt_plus, unchanged) is not barred from T, so on InternVL V may keep a few T tokens beyond X_V by chance
-(real build 2026-10-28, mean T tokens outside G per line minus k: imgtop 1.85, thumbtop 2.35, tiletop 0.00; q3_top 0).
+(real build, mean T tokens outside G per line minus k: imgtop 1.85, thumbtop 2.35, tiletop 0.00; q3_top 0).
 
 Qwen3-VL (qwen3-vl-8b: one M-RoPE grid in raster order, 32-px cells): grid = the baseline row's visual_grids, else
 analysis.token_anatomy.token_grid (the adapter's two-step resize, 28 then 32 px; the v2 baseline rows predate
@@ -45,7 +45,7 @@ InternVL3.5 (internvl3.5-8b: tiled, 1-D RoPE): layout (tile_cols, tile_rows, thu
 (<= 12 tiles of 448 px, plus a 448-px thumbnail of the whole image when there is more than one tile), N = 256 (n_t +
 thumbnail) for n_t = tile_cols tile_rows; token order [tile_1 .. tile_n_t (row-major over the tiles), thumbnail], each a
 16 x 16 block in raster order.  The adapter tiles the image file's own size: equal to the split's W x H on every v2 dev
-single-box sample (checked 2026-10-28), and the tile counts agree with every recorded visual_grids.
+single-box sample, and the tile counts agree with every recorded visual_grids.
 Roles = role_map_tiled: tile tokens on the (16 tile_rows) x (16 tile_cols) mosaic grid, thumbnail tokens on their own
 16 x 16 grid; G = the GT tokens of every tile AND of the thumbnail.  T = TOPROWS = row 0 of every tile and of the
 thumbnail (the first 16 tokens of every 256-token block: 16 (n_t + thumbnail) tokens), the union of every variant's

@@ -1,5 +1,5 @@
 """IVC-Prune (Sun et al., ICLR 2026), ported from the official Qwen2.5-VL code; the earlier simplification is kept as
-IVCPruneLite ("ivcprune_lite", results before 2026-10-23).
+IVCPruneLite ("ivcprune_lite", not used in the paper).
 
 Source: github.com/FireRedTeam/IVC-Prune @03afd9c (2026-02-27)
   transformers/src/transformers/models/qwen2_5_vl/modeling_qwen2_5_vl.py
@@ -207,7 +207,7 @@ class IVCPrune(Compressor):
 
 
 class IVCPruneLite(Compressor):
-    """Pre-2026-10-23 simplification, pruning at LLM layer 16:
+    """Earlier simplification, pruning at LLM layer 16:
     keep = IVC tokens U foreground tokens
       IVC        : top k_c (10%) visual positions by mean cos and by mean sin of the actual RoPE rotation
                    (ctx.extra["ivc_cos"/"ivc_sin"]; grid approximation otherwise)

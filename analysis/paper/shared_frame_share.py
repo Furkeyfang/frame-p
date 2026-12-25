@@ -1,4 +1,4 @@
-"""Shared-share selection (doc 7.26): for s in {0, 20, 25, 30}, each model's tune Acc of frame-r<s>-qd75 averaged over
+"""Shared-share selection: for s in {0, 20, 25, 30}, each model's tune Acc of frame-r<s>-qd75 averaged over
 1/9 and 1/18, score(s) = mean over the three models; pooled paired delta vs each model's v2 config with a bootstrap CI.
 python -m analysis.paper.shared_frame_share [split root]  (default v2_tune frame_tune)"""
 import os

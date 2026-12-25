@@ -24,7 +24,7 @@ that image in raster order, like "keep"; a line without them behaves exactly as 
         then of the sin ranking, alternately, until n are taken (see ivc_alternating: a count-controlled stand-in for
         IVC-Prune's union of two top-n sets).  n >= |C| takes all of C.  Final keep = sorted(keep U added).
     "pos_src": [[i, j], ...]   kept token i takes the ORIGINAL M-RoPE (t, h, w) ids of token j (gather only).
-    "pos_off": [[i, dt, dh, dw], ...]  (11-07, anchor-shift experiment M1) kept token i keeps its own ids plus the
+    "pos_off": [[i, dt, dh, dw], ...]  (anchor-shift experiment M1) kept token i keeps its own ids plus the
         offset (dt, dh, dw) on the three M-RoPE axes, applied after pos_src; any integers (off the grid and negative
         allowed), gather only.  Unlike pos_src it moves a token to positions no image token has.
     "copy_src": [[i, j], ...]  kept token i's LLM-input embedding := the original one of token j (before blank /
@@ -35,11 +35,11 @@ that image in raster order, like "keep"; a line without them behaves exactly as 
         lo <= l < hi the attention of the query class to the keys (a subset of the final keep) is masked at prefill
         and at every decode step; "image" = kept visual tokens not in keys, "text" = every non-visual position
         including the generated tokens, "all" = both.  Position ids are unchanged.
-    "seq_off": [[rel, dt, dh, dw], ...]  (11-14, origin attribution probe E2) the NON-visual token at sequence offset rel
+    "seq_off": [[rel, dt, dh, dw], ...]  (origin attribution probe E2) the NON-visual token at sequence offset rel
         from the image's first token (rel < 0; -1 = the token right before the image, i.e. <|vision_start|> /
         <|begin_of_image|>) keeps its own M-RoPE ids plus (dt, dh, dw); the adapter checks that the token is not a
         visual token and reports its token id (given_ops "seq_off_token_ids").  Gather only.
-    "feat_src": {"pad": [top, bottom], "pairs": [[i, j], ...]}  (11-14, E2 feature shift) the image is encoded a
+    "feat_src": {"pad": [top, bottom], "pairs": [[i, j], ...]}  (E2 feature shift) the image is encoded a
         second time with `top` / `bottom` blank merge-rows added (blank = the image processor's mean colour, i.e. a zero
         input after normalisation; the resized image itself is unchanged); kept token i's LLM-input embedding (and its
         DeepStack features on Qwen3-VL) := token j of that second encoding, j a flat raster index into its

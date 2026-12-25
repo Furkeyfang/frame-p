@@ -52,7 +52,7 @@ def cdpruner_select(image_features, text_embedding, visual_token_num: int):
 
 def greedy_map_dpp(L, m: int) -> np.ndarray:
     """Greedy MAP inference for a DPP with kernel L (n x n PSD), numpy or torch, float64 with clamping.  O(n m^2).
-    Used by CDPrunerLite (pre-2026-10-23)."""
+    Used by CDPrunerLite (earlier variant)."""
     n = L.shape[0]
     if m >= n:
         return np.arange(n)
@@ -111,7 +111,7 @@ class CDPruner(Compressor):
 
 
 class CDPrunerLite(Compressor):
-    """Pre-2026-10-23 variant ("cdpruner_lite"): text = mean of ALL non-visual input embeddings (system prompt and
+    """Earlier variant ("cdpruner_lite"): text = mean of ALL non-visual input embeddings (system prompt and
     template included), normalisation (r - min) / (max - min + 1e-6), float64 greedy with clamping."""
     name = "cdpruner_lite"
     stage = "encoder"

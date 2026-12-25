@@ -1,5 +1,5 @@
 """S2Prune (arXiv 2609.01224): structure-aware pruning after LLM decoder layer 0, ported from the official code.
-The earlier re-implementation is kept as S2PruneLite ("s2prune_lite", results before 2026-10-23).
+The earlier re-implementation is kept as S2PruneLite ("s2prune_lite", not used in the paper).
 
 Source: github.com/yuanyuanjia71-spec/S2Prune @b0ac197 (2026-09-02)
   s2prune/allocation.py (model-agnostic, transcribed below with the official names): build_coarse_regions,
@@ -15,7 +15,7 @@ Departures: (1) the official protocol resizes every image to 672 x 672 (576 toke
   evaluates every method at the native resolution, so B = n_keep(N) of the native grid; (2) K for other budgets:
   the official code defines K only for its four budgets (other B raise); K = floor(sqrt(B / 2)) reproduces all four
   and is used for every B (capped by the grid); (3) several images: per image, with the per-image budget.
-Tiled input (InternVL, 2026-11-18; there is NO official InternVL code, this is our adaptation, select_s2prune_tiled):
+Tiled input (InternVL; there is NO official InternVL code, this is our adaptation, select_s2prune_tiled):
   the image's tokens are [tile_1 .. tile_k, thumbnail], each a 16 x 16 block.  The tiles are stitched into one
   (16 rows) x (16 cols) grid of the whole image (the tiles are crops of the image resized to cols x rows tiles) and the
   thumbnail is a second 16 x 16 grid of the whole image.  The budget B = n_keep(N) is split over the two grids in
@@ -318,7 +318,7 @@ def k_from_budget(B: int) -> int:
 
 
 class S2PruneLite(Compressor):
-    """Pre-2026-10-23 re-implementation: Laplacian on the processed-size image, other rounding, tie-breaking and
+    """Earlier re-implementation: Laplacian on the processed-size image, other rounding, tie-breaking and
     cell order than the official code, K = round(0.7 sqrt(B)), layer-0 KV cache not pruned."""
     name = "s2prune_lite"
     stage = "llm_layer"

@@ -78,7 +78,7 @@ def shift_down(img, top_px: int, bottom_px: int, fill):
 
 def load_image_shifted(path: str, top_rows: int, bottom_rows: int, input_size: int = 448, max_num: int = 12,
                        side: int = 16):
-    """load_image_dynamic with the image content moved down (given-set feat_src on InternVL, 2026-11-18): the resized
+    """load_image_dynamic with the image content moved down (given-set feat_src on InternVL): the resized
     cols x rows mosaic is shifted down by top_rows token rows (input_size / side px each; blank strip = the ImageNet
     mean colour, zero after normalisation) and its last bottom_rows token rows are blanked, then cut into the same
     tiles; the thumbnail (the image resized to one tile) gets the same shift scaled to its size, round(px / rows).

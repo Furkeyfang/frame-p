@@ -103,7 +103,7 @@ class BaseVLM(abc.ABC):
         if multi_box is None:
             multi_box = (sample.n_targets or len(sample.answers)) != 1 or sample.is_no_target
         t0 = time.perf_counter()
-        self._t_first = None          # 11-08: set by the first-logit timer when GRIP_TTFT=1 (qwen25vl._decode)
+        self._t_first = None          # set by the first-logit timer when GRIP_TTFT=1 (qwen25vl._decode)
         try:
             # given keep-sets (eval/methods/given.py) are applied even at nominal ratio 1 (loro / blank sets)
             if compressor is None or (retain >= 1.0 and not getattr(compressor, "always_apply", False)):

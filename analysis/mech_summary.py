@@ -1,5 +1,5 @@
 """Summary of the row-0 mechanism experiments: E0-E3 (scripts/
-make_role_sets.py family "mech"; slurm/plans/roles_p9.plan), E7 (scripts/make_xarch_sets.py; e7_xarch.plan), E8
+make_role_sets.py family "mech"; roles_p9.plan), E7 (scripts/make_xarch_sets.py; e7_xarch.plan), E8
 (family "strip"; roles_p10.plan) and a ViT-window check of the P5 top / bottom pair.
 
 python -m analysis.mech_summary --preds $E/preds/v2 --roles-preds $E/preds/v2_roles --split $E/data/v2_dev.jsonl \

@@ -90,14 +90,17 @@ python -m data.convert_refcoco --raw data/refcoco_raw --split testA --out data/r
 python -m data.build_pool --root data --out data/pool.jsonl                                # candidate pool
 python -m data.sample --pool data/pool.jsonl --per-axis 600 --seed 0 --out data/v2         # data/v2_dev.jsonl, data/v2_test.jsonl
 python -m scripts.make_tune_split --test data/v2_test.jsonl --out-dir data                 # v2_tune (600) + v2_test_rest (2,619)
+python -m scripts.make_dev_subsets --data data                                             # v2_dev_singlebox (1,019), its 300-sample subset, v2_all
 python -m scripts.make_stdref --name test --splits refcoco/refcoco_testA ...               # standard RefCOCO/+/g test file
 ```
 
-Splits: `v2_dev` (1,378) is the dev split of the paper, `v2_tune` (600) is used for every choice of FRAME-P, and `v2_test_rest` (2,619) is the held-out split. `python scripts/make_smoke_set.py --out data/smoke --n 12` writes a synthetic set for checking the pipeline without any dataset. `python -m eval.run --model dummy --method random --split data/smoke/smoke.jsonl --out preds/smoke` then runs the pipeline on it without a GPU.
+Splits: `v2_dev` (1,378) is the dev split of the paper, `v2_tune` (600) is used to choose the settings of FRAME-P (frame share ρ and λ), and `v2_test_rest` (2,619) is the held-out split. `python scripts/make_smoke_set.py --out data/smoke --n 12` writes a synthetic set for checking the pipeline without any dataset. `python -m eval.run --model dummy --method random --split data/smoke/smoke.jsonl --out preds/smoke` then runs the pipeline on it without a GPU.
 
 ## Calibration
 
 FRAME-P needs no training. Its two shared settings were chosen on `v2_tune`: the frame share ρ per model (`analysis/paper/frame_share_pairs.py`, `analysis/paper/shared_frame_share.py`) and λ = 0.75. `scripts/dump_ptr_heads.py`, `scripts/dump_row_maps.py` and `scripts/locate_heads.py` dump the attention maps of the uncompressed model that the offline studies read (`analysis/row0_attention.py`, `analysis/frame_ptr_heads.py`); the head rankings in `eval/methods/frame_heads/` are used only by the `-ph` and `-eh` variants.
+
+The pointer probe is the fixed start of each model's own answer (`_answer_prefix_text` in the adapters). It was read off the answers of the uncompressed model on dev before any FRAME-P run: nearly all Qwen and InternVL answers begin with the same prefix, and GLM-4.6V restates the expression in one fixed sentence (checked on its first 40 dev answers). The probe is therefore not tuned, but it is the one part of FRAME-P that was fixed by looking at dev outputs; the held-out split was not used for it.
 
 ## Origin attribution probe and controlled keep sets
 
@@ -124,6 +127,14 @@ python -m analysis.origin_matrix ...      # the attribution matrix over the mode
 
 The builders that derive sets from a method's keep set read its prediction files, so the official cells are run first. Several builders also write lane files, lists of `scripts/chain_slurm*.sh` calls that run every cell of the experiment.
 
+## Evaluation protocol
+
+- **Budget.** Every method gets B = ceil(N r) visual tokens per image. Multi-stage methods (PyramidDrop, IVC-Prune, Nüwa, FRAME-P) are counted by the tokens left after their last stage. SparseVLM follows its official schedule, which defines the budget as an average over layers and exists only for 1/3, 2/9, 1/6 and 1/9; it ends with fewer tokens than B. The summaries print the measured budget use of every cell, and a cell can be the reference of a comparison only if its budget use is at most 1.02 and at least 98% of its rows are complete.
+- **Position ids.** `--kpid both` runs each method twice: with the retained tokens renumbered (`<method>`) and with their original position ids (`<method>_kpid`). `analysis/official.py` marks the cell that matches the method's official code as official and the other one as a variant; methods whose official code leaves the setting open keep both cells. The official code of PyramidDrop and SparseVLM renumbers, so `pdrop_kpid` and `sparsevlm_kpid` are variants: they are not the reference in the main tables, but they are in the same prediction tree, and `python -m analysis.frame_summary ... --refs pdrop_kpid` scores FRAME-P against any cell. On GLM-4.6V and MiMo-VL, for which no method has official code, every method runs with the original ids and the PyramidDrop row is labelled "ids kept".
+- **Prompts.** Each model runs with its official grounding prompt. For Qwen2.5-VL, Qwen3-VL, InternVL3.5 and MiMo-VL the single-object or the multiple-instance prompt is chosen from the number of annotated targets of the sample, for every method alike. On GLM-4.6V the prompt is the same in both cases, and FRAME-P's probe sentence is singular or plural by the same rule.
+- **Scoring.** A sample with a target is correct when the best predicted box has IoU of at least 0.5 with the ground truth. Rows whose generation raised an error (for example out of memory) and answers without a parsable box count as wrong; `--retry-errors` runs such rows again. Generation stops after 128 new tokens (`--max-new-tokens`).
+- **Diagnostic options.** The options of FRAME-P that read the ground-truth box (`-oe`, `-ol`, `-og`, `-os`, `-or`) and the `+gtbox` / `+gtring` anchors are oracles for analysis. No reported FRAME-P number uses them.
+
 ## Tables
 
 Usage lines are at the top of each script; run them from the repository root. In them, `$E` stands for the experiment root that holds `data/`, `preds/`, `sets/` and `models/`. The scripts in `analysis/paper/` run as `python -m analysis.paper.<name>`, read that root from `$GRIP_ROOT` (default: the current directory) and expect the prediction roots named in their docstrings.
@@ -132,7 +143,7 @@ Usage lines are at the top of each script; run them from the repository root. In
 |---|---|
 | Main comparison, dev and held-out | `analysis/frame_summary.py`, `analysis/paper/main_tables.py` |
 | Paired tests with Holm correction | `analysis/paper/multiple_comparisons.py`, `analysis/paired_tests.py` |
-| Acc@0.75, mIoU and other box metrics | `analysis/paper/other_metrics.py` |
+| Acc@0.75, mIoU and other box metrics | `analysis/paper/other_metrics.py` (`PER_METRIC=1` re-selects the reference for each metric) |
 | By capability / by source dataset | `analysis/paper/by_capability.py`, `analysis/paper/by_source.py` |
 | Multiple targets / no target | `analysis/paper/multi_target.py`, `analysis/paper/no_target.py` |
 | GLM-4.6V and MiMo-VL | `analysis/newmodels_summary.py`, `analysis/paper/new_models_*.py` |
@@ -142,13 +153,26 @@ Usage lines are at the top of each script; run them from the repository root. In
 | Latency, TTFT and memory | `analysis/efficiency_table.py` |
 | GRIP statistics and split overlap | `analysis/paper/grip_stats.py`, `split_overlap.py`, `disjoint_images_eval.py` |
 
+The scripts expect these prediction roots under `$GRIP_ROOT/preds/` (the `--out` of `eval.run`):
+
+| Root | Content |
+|---|---|
+| `v3` | compared methods and the uncompressed model on dev |
+| `frame_dev`, `frame_tune`, `frame_test` | FRAME-P and its variants on dev, tune and held-out; `frame_test` also holds the reference methods run on held-out |
+| `v3_roles`, `v2_roles` | controlled keep sets (`given-<set>`) |
+| `v5_new` | GLM-4.6V and MiMo-VL |
+| `stdref` | RefCOCO / RefCOCO+ / RefCOCOg test splits |
+| `timing*` | latency runs |
+
+Names in the code: the lane files `roles_p2` to `roles_p10` group the set families of `scripts/make_role_sets.py` (P2 to P10); `analysis/mech_summary.py` numbers its experiments E0 (coverage against location of the reference tokens), E1 (position ids, order, content), E2 (attention path), E3 (absorption depth), E7 (other models) and E8 (row 0 removed from official keep sets); in `scripts/make_shift_sets.py` and `analysis/origin_matrix.py`, E2 and E2b are the origin attribution probe and its band scan; N1 to N3 are the three parts of `analysis/newmodels_summary.py`; R2 and R4 are `mech/pos_probe.py` and `mech/origin_lora.py`.
+
 Timing protocol: one process alone on its GPU, batch size 1, `GRIP_TTFT=1 python -m eval.run ... --limit 300` on the first rows of the standard test file (`--fixed-side 1344` for the high-resolution setting), then `python -m analysis.efficiency_table --root <out dir> --model <model> --warmup 10 --out <stem>`.
 
 The general vision-language benchmarks of the paper (MMMU, ScienceQA, MME, MMBench, POPE) were run with a separate evaluation harness that is not part of this repository.
 
 ## License
 
-The code in this repository is released under the MIT License (see `LICENSE`). The datasets that GRIP draws from, the model checkpoints and the compared methods keep their own licences.
+The original code of this repository is released under the MIT License (see `LICENSE`). The ports of the compared methods follow their official implementations and remain under the upstream licences listed in `THIRD_PARTY_NOTICES.md`; note that DivPrune is CC BY-NC 4.0 and that the FastV and IVC-Prune repositories carry no licence file. The datasets that GRIP draws from and the model checkpoints keep their own licences.
 
 ## Citation
 

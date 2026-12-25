@@ -46,7 +46,7 @@ class PyramidDrop(Compressor):
         self.ratio_list = [self.lam ** s for s in range(self.n_stages)]     # [1, l, l^2, l^3]
         if lam is None:
             # exact last stage: float lambda^3 is 0.333...26 for ratio 1/3, so int(N lambda^3) kept N r - 1 whenever N r
-            # was an integer (fixed 2026-10-30; the official list [1, .5, .25, .125] has no such error)
+            # was an integer (fixed; the official list [1, .5, .25, .125] has no such error)
             self.ratio_list[-1] = float(ratio)
         self.layer = None
 
@@ -56,7 +56,7 @@ class PyramidDrop(Compressor):
 
     def select_stage(self, ctx: CompressionContext, stage_idx: int) -> List[int]:
         # official pdrop_rank_drop (1397-1405): the head mean stays in the attention dtype (bf16) and the survivors are
-        # torch.topk of it.  Before 2026-10-30 the mean was taken in float32 and ranked with a stable argsort, which
+        # torch.topk of it.  In an earlier version the mean was taken in float32 and ranked with a stable argsort, which
         # breaks the many bf16 ties at the boundary differently.
         import torch
         a = ctx.attn_to_visual

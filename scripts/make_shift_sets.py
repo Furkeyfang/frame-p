@@ -9,12 +9,12 @@ kept tokens by a fixed offset with the given-set op pos_off (eval/methods/given.
           number of row-0 tokens outside the GT box in that set's line, drawn from every non-GT kept token: a
           count-matched placebo, whose zero-shift cell is the base set's own (given-only_gall_rndgw_kpid)
     all   every kept token (relative geometry unchanged)
-    col   column 0: kept column-0 tokens outside the GT box (11-07 follow-up: row 0 moves only y; is column 0 the x
+    col   column 0: kept column-0 tokens outside the GT box (follow-up: row 0 moves only y; is column 0 the x
           origin?  Sparse base only_gall_left = GT + column 0 + fill)
-    bot   the last row: kept last-row tokens outside the GT box (11-07 follow-up: in Qwen3-VL's uncompressed image a row-0
+    bot   the last row: kept last-row tokens outside the GT box (follow-up: in Qwen3-VL's uncompressed image a row-0
           shift moves only the top edge; is the bottom of the image a second reference for relative coordinates?)
 
-by (0, d, 0) (rows, "r") or (0, 0, d) (columns, "c").  (11-14, origin attribution probe E2) four more groups:
+by (0, d, 0) (rows, "r") or (0, 0, d) (columns, "c").  (origin attribution probe E2) four more groups:
     vst   the token right before the image (<|vision_start|> / <|begin_of_image|>), op seq_off [[-1, 0, d, 0]]: is the
           out-of-grid origin this token?
     ftgt  feature shift of the target: the image re-encoded with d blank merge-rows on top, every GT-box token takes
@@ -23,7 +23,7 @@ by (0, d, 0) (rows, "r") or (0, 0, d) (columns, "c").  (11-14, origin attributio
     fctl  its control: d blank rows at the bottom, every GT-box token takes its own cell (pad [0, d]): same blank strip
           and re-encoding, but the target keeps its distance from the top edge.
     fall  feature shift of every kept token (pad [d, 0]).
-Feature groups take d > 0 on the row axis only.  (11-14, E2b origin scan) bd0 .. bd7: the eight horizontal bands of the
+Feature groups take d > 0 on the row axis only.  (E2b origin scan) bd0 .. bd7: the eight horizontal bands of the
 token grid by relative height, rows [k gh / 8, (k + 1) gh / 8), GT-box tokens excluded; moving one band at a time on
 the full image maps where along the height the model reads its origin.  Sparse sets copy the keep of --base (e.g. only_gall_top: GT box
 + row 0 + random fill, nominal 1/9); full-image sets (--full) keep every token of the image (ratio 1), whose zero-shift
@@ -50,7 +50,7 @@ from analysis.token_roles import role_indices, role_map
 from eval.schema import load_samples
 
 NBAND = 8
-BANDS = tuple(f"bd{k}" for k in range(NBAND))   # (11-14 E2b origin scan) bd<k>: rows [k gh / 8, (k + 1) gh / 8) minus GT
+BANDS = tuple(f"bd{k}" for k in range(NBAND))   # (E2b origin scan) bd<k>: rows [k gh / 8, (k + 1) gh / 8) minus GT
 GROUPS = ("ref", "tgt", "plc", "all", "col", "bot", "vst", "ftgt", "fctl", "fall") + BANDS
 FEAT = ("ftgt", "fctl", "fall")
 

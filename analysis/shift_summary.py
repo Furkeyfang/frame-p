@@ -31,10 +31,10 @@ from eval.schema import load_samples, read_jsonl
 NAME = re.compile(r"^(?P<prefix>.+)_(?P<g>ref|tgt|plc|all|col|bot|vst|ftgt|fctl|fall|bd[0-7])_(?P<ax>[rc])(?P<s>[pm])(?P<d>\d+)$")
 GROUP_TXT = {"ref": "reference (row 0)", "col": "column 0", "tgt": "target (GT box)", "plc": "placebo (random fill)",
              "all": "all kept", "bot": "last row",
-             # 11-14 E2: the token before the image (seq_off) and feature shifts (feat_src; ids unchanged)
+             # E2: the token before the image (seq_off) and feature shifts (feat_src; ids unchanged)
              "vst": "image-start token", "ftgt": "target features (top pad)", "fctl": "target features (bottom pad, control)",
              "fall": "all features (top pad)",
-             # 11-14 E2b: horizontal band k of 8 by relative height (GT excluded)
+             # E2b: horizontal band k of 8 by relative height (GT excluded)
              **{f"bd{k}": f"band {k + 1}/8 from the top" for k in range(8)}}
 
 

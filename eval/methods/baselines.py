@@ -55,7 +55,7 @@ class GridPool(Compressor):
 def uniform_grid_indices(h: int, w: int, k: int, t: int = 1) -> List[int]:
     """Row-major indices of exactly min(k, t h w) tokens spread uniformly over a (t, h, w) grid.
 
-    A gh x gw lattice with gh gw >= k per frame, thinned uniformly to k.  Before 2026-10-30 gw was rounded down and
+    A gh x gw lattice with gh gw >= k per frame, thinned uniformly to k.  In an earlier version gw was rounded down and
     shortfalls were never filled, so 41-46% of grid sizes kept fewer than k tokens (up to 11% fewer at 1/18)."""
     k = min(k, t * h * w)
     per_frame = max(1, int(math.ceil(k / t)))

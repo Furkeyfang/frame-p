@@ -22,7 +22,7 @@ MNAME = {"qwen2.5-vl-7b": "Qwen2.5-VL-7B", "qwen3-vl-8b": "Qwen3-VL-8B", "intern
 NAME = {"none": "Uncompressed", "fastv": "FastV", "pdrop": "PyramidDrop", "sparsevlm": "SparseVLM", "visionzip": "VisionZip",
         "vispruner": "VisPruner", "divprune": "DivPrune", "cdpruner": "CDPruner", "dart": "DART", "ivcprune": "IVC-Prune",
         "s2prune": "S2Prune", "resize": "Resize", "random": "Random", "grid": "Grid", "nuwa": "Nüwa"}
-TEXNAME = {"Nüwa": 'N\\"{u}wa'}                    # 11-08: Nüwa (2602.02951) added, Qwen2.5-VL only
+TEXNAME = {"Nüwa": 'N\\"{u}wa'}                    # Nüwa (2602.02951) added, Qwen2.5-VL only
 RN = {1 / 3: "1/3", 2 / 9: "2/9", 1 / 9: "1/9", 1 / 18: "1/18"}
 SPLITS = (("dev", "v2_dev", "frame_dev", "v3", (1 / 3, 2 / 9, 1 / 9, 1 / 18)),
           ("held-out", "v2_test_rest", "frame_test", "frame_test", (1 / 9, 1 / 18)))
@@ -59,7 +59,7 @@ def table(split_name, split, ours_root, ref_root, ratios, model):
         if per_r:
             cells[(m, pos)] = per_r
     # position cell per method: compared on the ratios where every candidate cell is complete (>= 98% of our rows);
-    # with no such ratio, the cell complete at more ratios (11-04: a variant still running no longer wins on 80 rows)
+    # with no such ratio, the cell complete at more ratios (a variant still running no longer wins on 80 rows)
     done = lambda r, a: len(a) >= 0.98 * n_ours[r] if n_ours.get(r) else True  # noqa: E731
     by_m = {}
     for (m, pos), per_r in cells.items():

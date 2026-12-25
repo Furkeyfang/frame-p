@@ -1,4 +1,4 @@
-"""Origin probe, phase 2 (2026-11-18): the shift sets of scripts/make_shift_sets.py for InternVL3.5 (1-D position ids,
+"""Origin probe, phase 2: the shift sets of scripts/make_shift_sets.py for InternVL3.5 (1-D position ids,
 tokens = [tile_1 .. tile_k, thumbnail], each block 16 x 16).  Every set keeps the tokens of a base set (or the whole
 image, --full) and applies one op to one group of kept tokens (eval/methods/given.py; the 1-D forms of
 eval/models/internvl.py).  Multi-tile samples only (a single-tile image has no thumbnail).

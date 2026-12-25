@@ -1,4 +1,4 @@
-"""E2 origin attribution matrix (11-14): one table, one protocol, for
+"""E2 origin attribution matrix: one table, one protocol, for
 every model.  Each cell is the slope of the predicted box centre (token rows per row of offset, + = down) when one
 input channel is moved, against that base's zero-shift cell, on the samples where both answered a box (as
 analysis/shift_summary.py, whose cells these are); [95% CI] = bootstrap over samples.

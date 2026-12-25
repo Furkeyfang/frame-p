@@ -10,7 +10,7 @@ _REGISTRY: Dict[str, str] = {
     "qwen2.5-vl": "eval.models.qwen25vl:Qwen25VL",
     "qwen3-vl": "eval.models.qwen3vl:Qwen3VL",
     "internvl": "eval.models.internvl:InternVL",
-    "glm4v": "eval.models.glm4v:Glm4V",                 # 11-11 new models
+    "glm4v": "eval.models.glm4v:Glm4V",                 # new models
     "mimo-vl": "eval.models.mimovl:MiMoVL",
 }
 
@@ -23,7 +23,7 @@ DEFAULT_PATHS = {
     "internvl3.5-4b": ("internvl", "OpenGVLab/InternVL3_5-4B"),
     "internvl3.5-8b": ("internvl", "OpenGVLab/InternVL3_5-8B"),
     "internvl3-8b": ("internvl", "OpenGVLab/InternVL3-8B"),
-    # 11-11: GLM-4.6V-Flash needs the transformers-4.57.1 view of the repo (scripts/glm46v_tf457.py): pass it
+    # GLM-4.6V-Flash needs the transformers-4.57.1 view of the repo (scripts/glm46v_tf457.py): pass it
     # with --model-path
     "glm-4.6v-flash": ("glm4v", "zai-org/GLM-4.6V-Flash"),
     "mimo-vl-7b": ("mimo-vl", "XiaomiMiMo/MiMo-VL-7B-RL-2508"),

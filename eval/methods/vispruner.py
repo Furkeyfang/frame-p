@@ -1,6 +1,6 @@
 """VisPruner (Zhang et al., ICCV 2025: "Beyond Text-Visual Attention: Exploiting Visual Cues for Effective Token
 Pruning in VLMs"), ported from the official LLaVA code to Qwen2.5-VL.  The earlier feature-norm variant is kept as
-visual_cue.VisPruner ("vispruner_norm", results before 2026-10-23).
+visual_cue.VisPruner ("vispruner_norm", not used in the paper).
 
 Source: github.com/Theia-4869/VisPruner @aefa01a (2025-07-01)
   llava/model/llava_arch.py encode_images, lines 141-185: important tokens = top T * r by visual attention

@@ -111,7 +111,7 @@ class DivPrune(Compressor):
 
 
 class DivPruneRandomStart(Compressor):
-    """Pre-2026-10-23 variant ("divprune_rand"): same max-min greedy in float32 with an eps in the norm, but the first
+    """Earlier variant ("divprune_rand"): same max-min greedy in float32 with an eps in the norm, but the first
     token drawn at random (seeded) instead of the official most-isolated token."""
     name = "divprune_rand"
     stage = "encoder"

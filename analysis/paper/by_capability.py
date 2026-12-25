@@ -5,7 +5,7 @@ our rows, as in multiple_comparisons.py:
   * global: the best cell on the whole split (the main-table reference), re-read on the axis's samples;
   * per-axis (stricter): the best cell on that axis's samples, i.e. the strongest official method for that ability.
 Per comparison: paired Acc@0.5 difference, bootstrap 95% CI, exact McNemar p; Holm-Bonferroni over each split's
-per-axis family.  L2 (no target) has no box to score and is reported as N-acc in refusal.py, not here.
+per-axis family.  L2 (no target) has no box to score and is reported as N-acc in no_target.py, not here.
 python -m analysis.paper.by_capability <q25 cell> <q3 cell> <ivl cell> [out.md]"""
 import os
 import math

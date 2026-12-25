@@ -1,4 +1,4 @@
-"""GLM-4.6V-Flash adapter (subclass of the Qwen2.5-VL adapter), 11-11.
+"""GLM-4.6V-Flash adapter (subclass of the Qwen2.5-VL adapter).
 
 Model: zai-org/GLM-4.6V-Flash (10.3 B, MIT), loaded from the transformers-4.57.1 view of the repo written by
 scripts/glm46v_tf457.py (same weights; config keys in the 4.57.1 format).  Architecture = Glm4v (as
@@ -12,7 +12,7 @@ GLM-4.1V-9B-Thinking), checked against transformers 4.57.1 models/glm4v/modeling
     (post_self_attn / post_mlp) -- black boxes to the hooks.
   * Glm4vModel.forward computes the M-RoPE ids with get_rope_index at the prefill and rope_deltas afterwards, exactly as
     Qwen2_5_VLModel.forward: _rope_override, _after_probe_drop and the llm_layer hooks work unchanged.
-Official usage (model card / github zai-org/GLM-V, 11-11): grounding prompt "Help me to locate <expr> in the image and
+Official usage (model card / github zai-org/GLM-V): grounding prompt "Help me to locate <expr> in the image and
 give me its bounding boxes."; boxes [x1, y1, x2, y2] normalized by the image width / height and scaled by 1000, wrapped in
 <|begin_of_box|> ... <|end_of_box|>  -> CoordSpace.REL_1000.  Non-thinking mode = the chat template with
 enable_thinking=False ('/nothink' after the user text, '<think></think>' after <|assistant|>), the model's own switch.
@@ -33,7 +33,7 @@ from .qwen25vl import Qwen25VL
 GROUNDING = "Help me to locate {expr} in the image and give me its bounding boxes."
 # FRAME's pointer probe (-qd, PROBE 'answer'; dropped at the pruning layer, the answer is never forced): the start of
 # the model's own answer up to where it is about to write x1, the role of Qwen's fixed JSON prefix '... {"bbox_2d": ['.
-# GLM's non-thinking answers restate the expression in one fixed sentence, then the box.  N1 check 11-11 (first 40 dev
+# GLM's non-thinking answers restate the expression in one fixed sentence, then the box.  Check (first 40 dev
 # answers, before any FRAME cell ran): 39 of 40 are "The bounding box of <expr> in the image is <|begin_of_box|>[[...",
 # plural "boxes ... are" for a plural reading; the expression is the user's, sometimes with articles added or typos
 # fixed; 1 of 40 is a free sentence.  So the probe is that sentence with the sample's expression as written, then the

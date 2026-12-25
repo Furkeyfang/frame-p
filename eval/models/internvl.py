@@ -26,12 +26,12 @@ Official-method ports (no method has official InternVL3.5 code; IVC-Prune has of
   * IVC-Prune: the official InternVL2.5 variant (methods/ivcprune.py ivcp_select_tiled) on [tiles, thumbnail], layer
     = half the depth (official 16 of 32), earlier KV caches pruned; decoding keeps the original positions (the
     official code continues at L' + t after the first step, an inconsistency not reproduced)
-  * S2Prune (2026-11-18; before that refused): official code is Qwen2.5-VL only and its allocation is defined on one
+  * S2Prune (before that refused): official code is Qwen2.5-VL only and its allocation is defined on one
     2-D grid.  Our adaptation (methods/s2prune.py select_s2prune_tiled): the tiles stitched into one grid of the whole
     image plus the thumbnail as a second grid, the budget split in proportion to their token counts; pruning layer 1,
     the layer-0 KV cache pruned, original positions kept -- as on Qwen2.5-VL.  s2prune_lite stays refused.
 
-Given-set mechanism ops (origin probe, phase 2, 2026-11-18; encoder stage, gather only -- methods/given.py):
+Given-set mechanism ops (origin probe, phase 2; encoder stage, gather only -- methods/given.py):
   * pos_off / seq_off: the ids are 1-D, so an entry's offset is dt + dh + dw (the sets write it in the dh slot:
     16 ids = one token row of a tile or of the thumbnail).  The decoding positions continue after the UNSHIFTED last
     id, so only the named tokens move.
@@ -116,9 +116,9 @@ class InternVL(Qwen25VL):
         (config.llm_config._attn_implementation = 'eager'), so every InternVL run so far used eager attention whatever
         --attn-impl said.  attn_impl=None (the default; chain_slurm4.sh for fastv_rows) leaves that unchanged, 'eager'
         (chain_slurm3/4.sh for fastv) restates it, 'sdpa' (opt-in, e.g. "fastv_rows:--attn-impl sdpa") runs the Qwen3
-        LLM with sdpa: ~1 GB instead of ~3.7 GB activations at 3.3k visual tokens (CPU, real model, 2026-10-24), but a
+        LLM with sdpa: ~1 GB instead of ~3.7 GB activations at 3.3k visual tokens (CPU, real model), but a
         different kernel from every other InternVL cell (bf16: 369 / 370 kept tokens shared with eager, decodes may
-        differ).  The switch is per process, not per method: '--attn-impl sdpa' (silently ignored before 2026-10-24)
+        differ).  The switch is per process, not per method: '--attn-impl sdpa' (silently ignored in an earlier version)
         now puts the InternVL LLM on sdpa for whatever method that run uses; no current plan passes it to InternVL."""
         if self.attn_impl:
             self.model.language_model.config._attn_implementation = self.attn_impl
@@ -130,7 +130,7 @@ class InternVL(Qwen25VL):
         """[CLS] attention and keys of the last InternViT layer for its normed input x (tiles, 1 + P, C), computed as
         InternAttention._naive_attn does (softmax in the model dtype, bf16); the 2 x 2 patches a pixel-shuffled token
         merges averaged.  Heads reduced as each official LLaVA code does: VisPruner averages them (llava_arch.py:154),
-        VisionZip sums them (clip_encoder.py:52).  Before 2026-10-30 the softmax and all reductions ran in float32 and
+        VisionZip sums them (clip_encoder.py:52).  In an earlier version the softmax and all reductions ran in float32 and
         both methods used the head mean.
         -> (cls attention, head mean (tiles * P / 4,), keys (tiles * P / 4, head_dim), cls attention, head sum)."""
         import torch
@@ -156,7 +156,7 @@ class InternVL(Qwen25VL):
         .../internvl/modeling_internlm2.py compute_attention_weights, lines 1450-1481): the value projection of the
         layer's input hidden state WITHOUT the attention RMSNorm (wqkv(hidden_states) there; v_proj here), KV heads
         repeated to the attention heads (the similarity is averaged over heads, so the repeat does not change it).
-        Before 2026-10-30 the Qwen2.5-VL port's normed values were used on InternVL too."""
+        In an earlier version the Qwen2.5-VL port's normed values were used on InternVL too."""
         attn = layer.self_attn
         B, L, _ = hidden.shape
         v = attn.v_proj(hidden).view(B, L, -1, attn.head_dim).transpose(1, 2)
@@ -191,7 +191,7 @@ class InternVL(Qwen25VL):
         pixel_values, metas, patch_lists, grids = self._prepare_tiles(sample, max_tiles)
         question = self.build_messages(sample, multi_box)[0]["content"]
         gen_cfg = dict(max_new_tokens=self.max_new_tokens, do_sample=False)
-        if os.environ.get("GRIP_TTFT") == "1":      # 11-23: chat() -> generate() -> language_model.generate(**kwargs)
+        if os.environ.get("GRIP_TTFT") == "1":      # chat() -> generate() -> language_model.generate(**kwargs)
             from transformers import LogitsProcessorList
             gen_cfg["logits_processor"] = LogitsProcessorList([FirstLogitTimer(self)])
         t0 = time.perf_counter()
@@ -231,7 +231,7 @@ class InternVL(Qwen25VL):
             return out
         if compressor.stage in ("encoder", "llm_layer"):
             return self._generate_pruned(sample, multi_box, compressor)
-        if compressor.stage == "encoder+llm_layer":          # Nüwa (2026-11-07): official code for Qwen2.5-VL only
+        if compressor.stage == "encoder+llm_layer":          # Nüwa: official code for Qwen2.5-VL only
             raise NotImplementedError(f"{compressor.name}: official code exists for Qwen2.5-VL only "
                                       f"(eval/methods/nuwa.py); not ported to {self.name}")
         raise NotImplementedError(f"stage {compressor.stage} on {self.name}")
@@ -263,7 +263,7 @@ class InternVL(Qwen25VL):
             raise NotImplementedError("s2prune_lite: its allocation is defined on one 2-D token grid; InternVL tiles "
                                       "are supported by the official port only (s2prune, select_s2prune_tiled)")
         from ..methods.base import CompressionContext
-        pixel_values, metas, patch_lists, grids = self._prepare_tiles(sample)   # (bug fixed 2026-10-22: multi_box was passed as max_tiles)
+        pixel_values, metas, patch_lists, grids = self._prepare_tiles(sample)   # (bug fixed: multi_box was passed as max_tiles)
         question = self.build_messages(sample, multi_box)[0]["content"]
         state: Dict[str, Any] = {}
         lm = self.model.language_model
@@ -282,7 +282,7 @@ class InternVL(Qwen25VL):
         core, head = lm.model, lm.get_output_embeddings()
         tok = self.tokenizer
 
-        @torch.inference_mode()     # the whole replacement runs without autograd: before 2026-10-23 the vision tower
+        @torch.inference_mode()     # the whole replacement runs without autograd: in an earlier version the vision tower
         # and the embedding ran outside inference_mode, building a graph over the tower (extra memory) and making
         # VisionZip's .numpy() fail on every sample ("Can't call numpy() on Tensor that requires grad")
         def pruned_generate(pixel_values=None, input_ids=None, attention_mask=None, **gk):
@@ -337,7 +337,7 @@ class InternVL(Qwen25VL):
                     # official LLaVA-NeXT VisionZip / VisPruner select per crop with one count per crop
                     # (VisionZip llava_arch.py:94-95, clip_encoder.py:53; VisPruner llava_arch.py:141-186, 201):
                     # every 256-token tile (thumbnail included) is its own selection span; the image's budget
-                    # n_keep(N) is split evenly over its tiles (remainder to the first tiles).  Before 2026-10-30
+                    # n_keep(N) is split evenly over its tiles (remainder to the first tiles).  In an earlier version
                     # both methods selected over the whole image at once.
                     tq = []
                     for (s, e) in spans:
@@ -388,12 +388,11 @@ class InternVL(Qwen25VL):
                     # No output_attentions: with eager attention every self_attn already returns its weights, and the
                     # layer-(k-1) hook in _install_layer_hooks captures the one map the criterion needs.  Requesting
                     # output_attentions also keeps all 36 layers' (heads x L x L) maps -- ~26 GB per sample at InternVL's
-                    # ~2-3k visual tokens -- which OOMed every FastV cell on 2026-10-23 (rows recorded as errors and
-                    # redone by --retry-errors).
+                    # ~2-3k visual tokens -- which does not fit in memory.
                     out = core(inputs_embeds=emb, position_ids=pos, use_cache=True)
                     cache = out.past_key_values
                     logits = head(out.last_hidden_state[:, -1])
-                    mark_first_logits(self, logits)          # GRIP_TTFT=1 only: the first logits exist (11-23)
+                    mark_first_logits(self, logits)          # GRIP_TTFT=1 only: the first logits exist
                     gen = [int(logits.argmax())]
                     start = state.get("pos_end", int(pos.max()) + 1) - self._probe_len   # a dropped probe leaves no positions
                     Lp = emb.shape[1]
@@ -442,7 +441,7 @@ class InternVL(Qwen25VL):
                                 "stage_merged": state.get("stage_merged"),
                                 "tiles": [list(m.__dict__["tiles"]) for m in metas]})
 
-    # .................................................................. origin probe, phase 2 (2026-11-18)
+    # .................................................................. origin probe, phase 2
     def _apply_pos_ops_1d(self, pos, keep_seq, visual_seq_idx, keep, input_ids, pos_off, seq_off, ops):
         """Given-set pos_off / seq_off on 1-D position ids (1, L'): kept visual token i, or the non-visual token at
         sequence offset rel (< 0) from the image's first token, keeps its own id plus dt + dh + dw.  Single image

@@ -1,4 +1,4 @@
-"""Summary of the P8 mechanism dissections (scripts/make_role_sets.py family "dissect"; slurm/plans/roles_p8.plan).
+"""Summary of the P8 mechanism dissections (scripts/make_role_sets.py family "dissect"; roles_p8.plan).
 
 python -m analysis.p8_summary --preds $E/preds/v2 --roles-preds $E/preds/v2_roles --split $E/data/v2_dev.jsonl \
     --sets $E/sets --model qwen2.5-vl-7b --out $E/reports/p8

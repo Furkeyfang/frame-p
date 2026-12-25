@@ -1,4 +1,4 @@
-"""MiMo-VL-7B-RL-2508 adapter, 11-11.
+"""MiMo-VL-7B-RL-2508 adapter.
 
 XiaomiMiMo/MiMo-VL-7B-RL-2508 (MIT) IS a Qwen2_5_VLForConditionalGeneration: Qwen2.5-VL's vision tower and M-RoPE with
 the MiMo-7B language model and Xiaomi's own training (RL includes grounding).  Every Qwen2.5-VL path and official
@@ -18,7 +18,7 @@ from ..schema import Sample
 from .qwen25vl import ANSWER_PREFIXES, GROUNDING_MULTI, GROUNDING_SINGLE, Qwen25VL
 
 NO_THINK = " /no_think"
-# FRAME's pointer probe (-qd, dropped at the pruning layer; the answer is never forced).  CPU smoke 11-11: MiMo's
+# FRAME's pointer probe (-qd, dropped at the pruning layer; the answer is never forced).  MiMo's
 # non-thinking answers are its empty think block, then Qwen2.5-VL's JSON in absolute pixels of the processed image
 # ('<think>\n</think>\n\n```json\n[\n\t{"bbox_2d": [277, 16, 552, 218]}\n]\n```'), so the fixed start is that block plus
 # Qwen's prefix, whose last token is where the model is about to write x1 (re-checked on the N1 answers).

@@ -72,7 +72,7 @@ class AnchorQuota(Compressor):
         k = self.n_keep(n)
         # anchor_fn returns its set in PRIORITY order (score order for IVC, spatially spread order
         # for GT regions), so truncating to the quota keeps a representative subset -- never a
-        # top-left strip.  (Fixed 2026-10-22: earlier versions truncated in index order.)
+        # top-left strip.  (Fixed: earlier versions truncated in index order.)
         anchors = [int(a) for a in self.anchor_fn(ctx, start, end)]
         k_anchor = min(len(anchors), int(round(k * self.quota)))
         anchors = anchors[:k_anchor]

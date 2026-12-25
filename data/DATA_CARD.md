@@ -61,8 +61,13 @@ stratified by (first axis, size bin). No model prediction is used.
 | Split | File | Samples | Use |
 |---|---|---|---|
 | dev | `v2_dev.jsonl` | 1,378 | reported results |
-| tune | `v2_tune.jsonl` | 600 | every choice of FRAME-P (drawn from test, samples with a target; `scripts/make_tune_split.py`) |
+| tune | `v2_tune.jsonl` | 600 | the settings of FRAME-P: frame share and λ (drawn from test, samples with a target; `scripts/make_tune_split.py`) |
 | held-out | `v2_test_rest.jsonl` | 2,619 | final check, never used for a choice |
+
+`scripts/make_dev_subsets.py` derives `v2_dev_singlebox.jsonl` (the 1,019 dev samples with exactly one box), its fixed
+300-sample subset and `v2_all.jsonl` (dev followed by test), which the analysis scripts read. The splits share images
+(`analysis/paper/split_overlap.py` counts them; `analysis/paper/disjoint_images_eval.py` repeats the main comparison on
+the samples whose image is in neither the tune split nor the standard test splits).
 
 ## Metadata
 

@@ -13,11 +13,11 @@ Source: github.com/dvlab-research/VisionZip @8f86b55 (2025-07-21), Qwen2_5_VL/qw
 Budget: the official Qwen port only has two configurations, dominant = int(0.65 N) + contextual = int(0.05 N) (70% kept,
 the code) and 45% + 5% (50%, README); neither covers our budgets and they do not share one dominant : contextual
 proportion.  The official LLaVA settings do cover them: 576-token LLaVA-1.5 keeps 192 = 162 + 30, 128 = 108 + 20 and
-64 = 54 + 10 (README), i.e. our 1/3, 2/9 and 1/9, all with contextual = 10/64 of the kept tokens.  From 2026-10-30 the
+64 = 54 + 10 (README), i.e. our 1/3, 2/9 and 1/9, all with contextual = 10/64 of the kept tokens.  The
 budget n_keep(N) is split with that official proportion (contextual = round(n_keep * 10 / 64), at least one; 1/18 ->
 e.g. 27 + 5 of 32, the same proportion extended).  Before that the harness used 65 : 5 (our own scaling of the Qwen
 code's 70% configuration).  Multi-image: per-image budgets (the official port handles one image).
-Precision as in the official port (2026-10-30): softmax in float32 cast back to the attention dtype, head mean / query
+Precision as in the official port: softmax in float32 cast back to the attention dtype, head mean / query
 sum / 2x2 mean and the key normalisation + similarity in that dtype (bf16), not in float32.
 """
 from __future__ import annotations

@@ -1,4 +1,4 @@
-"""Root-cause experiment R2 (11-15): is absolute position linearly decodable from the visual features the language
+"""Root-cause experiment R2: is absolute position linearly decodable from the visual features the language
 model receives?  If it is, on every model, the feature channel F is AVAILABLE to all of them, and the models differ in
 whether the language model USES it (sec:inv-paths).
 

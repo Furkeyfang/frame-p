@@ -1,9 +1,9 @@
-"""Read-only diagnostic (11-10): Qwen3-VL-8B on the standard splits at 1/18, FRAME-P (frame-r30-qd75) vs IVC-Prune,
+"""Read-only diagnostic: Qwen3-VL-8B on the standard splits at 1/18, FRAME-P (frame-r30-qd75) vs IVC-Prune,
 paired on the expressions both have, split by target size (box area / image area, terciles over the common rows)
 and by split.  Also the same at 1/9 for contrast.  Question: does FRAME-P lose to IVC-Prune at 1/18 on large
 targets (testA = people), i.e. does the frame's share of the budget crowd out a large target?
 Run from the grip-v2 code dir:  PYTHONPATH=$PWD python -m analysis.paper.std_by_size [model ...] [--json out.json]
-(11-10 22:30) several models in one run (each with its own seed, so the numbers do not depend on the order) and an
+ several models in one run (each with its own seed, so the numbers do not depend on the order) and an
 optional JSON with every number printed, read by paper/.../figures/make_std_table.py for the Limitations macros."""
 import os
 import json

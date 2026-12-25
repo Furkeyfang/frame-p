@@ -4,7 +4,7 @@ Coordinate space : ABS_PROCESSED  (absolute pixels of the smart-resized image)
 Position encoding: M-RoPE (3 x L position ids; image tokens carry a 2-D grid)
 Official grounding output: ```json [{"bbox_2d": [x1,y1,x2,y2], "label": "..."}]```
 
-Compression support (all verified on transformers==4.57.1, RTX PRO 6000, 2026-10-22)
+Compression support (all verified on transformers==4.57.1, RTX PRO 6000)
 -------------------------------------------------------------------------------------
 encoder stage : build inputs_embeds + full M-RoPE position ids ourselves, apply the keep-set,
                 override `get_rope_index` for the prefill so generate() uses our (gathered or
@@ -12,7 +12,7 @@ encoder stage : build inputs_embeds + full M-RoPE position ids ourselves, apply 
 llm_layer stage: forward pre-hooks on decoder layers >= k gather hidden states, mask and the
                 (3, B, L, hd) cos/sin; FastV-style attention is captured from layer k-1 (eager), or, for
                 fastv_rows, its one query row is recomputed from layer k-1's input (no maps needed).
-encoder+llm_layer (2026-11-07, Nüwa only): the encoder-stage path, then the llm_layer hooks on the survivors
+encoder+llm_layer (Nüwa only): the encoder-stage path, then the llm_layer hooks on the survivors
                 (_generate_two_stage_pruned); Qwen2.5-VL only.
 score_sequence : teacher-forced log-likelihood of candidate answers, with or without compression.
 """
@@ -30,13 +30,10 @@ from .base import BaseVLM, GenOutput, ScoreResult
 from .coords import CoordSpace, ImageMeta, from_original
 from . import pruning_utils as pu
 
-# Official grounding prompts (Qwen cookbook, QwenLM/Qwen3-VL cookbooks/2d_grounding.ipynb, checked 2026-10-30):
+# Official grounding prompts (Qwen cookbook, QwenLM/Qwen3-VL cookbooks/2d_grounding.ipynb):
 # single object "Locate the top right brown cake, output its bbox coordinates using JSON format." (the referring
 # expression takes the place of "the top right brown cake"); multiple instances 'Locate every instance that belongs
-# to the following categories: "...". Report bbox coordinates in JSON format.'  Until 2026-10-30 the harness used
-# its own wording ("Locate the {expr} in the image and output its bounding box in JSON format, as a list with one
-# element: ..."); every Qwen2.5-VL / Qwen3-VL prediction made before that date is labeled non-official
-# and is re-run.
+# to the following categories: "...". Report bbox coordinates in JSON format.'
 GROUNDING_SINGLE = "Locate {expr}, output its bbox coordinates using JSON format."
 GROUNDING_MULTI = 'Locate every instance that belongs to the following categories: "{expr}". Report bbox coordinates in JSON format.'
 # The fixed start of a Qwen grounding answer (uncompressed v2_dev: 1370 / 1378 Qwen2.5 and 1293 / 1378 Qwen3 answers
@@ -45,7 +42,7 @@ GROUNDING_MULTI = 'Locate every instance that belongs to the following categorie
 # prepended to the decoded text (FRAME -qptr / -qpre, eval/methods/frame.py: the prefix's last token is where the model
 # is about to point at the target).
 ANSWER_PREFIXES = {"qwen-json": '```json\n[\n\t{"bbox_2d": ['}
-# PROBE text (2026-11-02): appended after the (optional) forced answer prefix, run through the layers below the pruning
+# PROBE text: appended after the (optional) forced answer prefix, run through the layers below the pruning
 # layer K only -- its rows are dropped at K together with the pruned visual tokens (and from the earlier layers' KV),
 # and the decode positions continue as if it had never been there -- so it can serve as a query without changing the
 # answer.  'answer' = the answer prefix itself (FRAME -qd<w>: the pointer without forcing the answer start);
@@ -55,9 +52,9 @@ PROBE_TEXTS = {"x2": "0, 0,"}
 
 class PromptRepetitionPenalty:
     """The official generation_config's repetition_penalty (Qwen2.5-VL: 1.05) over the PROMPT ids and the generated
-    ids, as HF generate(input_ids=...) applies it.  generate(inputs_embeds=...) only sees the generated ids, so before
-    2026-10-30 the encoder-stage paths (and the M8 / M8b / given- cells) penalized fewer tokens than the baseline and
-    the llm_layer paths.  Every Qwen2.5-VL generate call now disables HF's own penalty and uses this processor with
+    ids, as HF generate(input_ids=...) applies it.  generate(inputs_embeds=...) only sees the generated ids, so the
+    encoder-stage paths (and the given- cells) would otherwise penalize fewer tokens than the baseline and
+    the llm_layer paths.  Every Qwen2.5-VL generate call disables HF's own penalty and uses this processor with
     the uncompressed prompt ids (pruning removes image-pad copies only, never a distinct id), so all paths decode
     under one rule; on the input_ids paths the result is identical to HF's (same id set, same formula)."""
 
@@ -77,7 +74,7 @@ class PromptRepetitionPenalty:
 
 
 class FirstLogitTimer:
-    """GRIP_TTFT=1 only (11-08, efficiency benchmark E1): on its first call, i.e. once the prefill has produced the
+    """GRIP_TTFT=1 only (efficiency benchmark E1): on its first call, i.e. once the prefill has produced the
     first logits, synchronize the device and store time.perf_counter() on the adapter (owner._t_first), from which
     BaseVLM.predict derives ttft_s.  Returns the scores unchanged, so decoding is not affected."""
 
@@ -94,7 +91,7 @@ class FirstLogitTimer:
 
 
 def mark_first_logits(owner, logits) -> None:
-    """GRIP_TTFT=1 only (11-23): FirstLogitTimer's clock read for the hand-written greedy loops, which do not go
+    """GRIP_TTFT=1 only: FirstLogitTimer's clock read for the hand-written greedy loops, which do not go
     through generate() and so never call a logits processor (Qwen3-VL encoder-stage pruning, InternVL pruned paths).
     Call it on the prefill's last-position logits; it only synchronizes the device and reads the clock."""
     if os.environ.get("GRIP_TTFT") == "1" and getattr(owner, "_t_first", None) is None:
@@ -143,7 +140,7 @@ class Qwen25VL(BaseVLM):
 
     def _decode(self, prompt_ids) -> Dict[str, Any]:
         """generate() kwargs shared by every path: greedy (the official config samples at T = 1e-6), and the official
-        repetition penalty over prompt + generated ids (PromptRepetitionPenalty).  With GRIP_TTFT=1 (11-08, efficiency
+        repetition penalty over prompt + generated ids (PromptRepetitionPenalty).  With GRIP_TTFT=1 (efficiency
         benchmark) a FirstLogitTimer also records when the first logits exist; it only reads the clock."""
         from transformers import LogitsProcessorList
         pen = getattr(self.model.generation_config, "repetition_penalty", None) or 1.0
@@ -234,7 +231,7 @@ class Qwen25VL(BaseVLM):
             self._probe_len = n(forced + (probe or "")) - n(forced)
             text = forced + (probe or "")
         # image_patch_size = the model's patch (14 / 16): qwen-vl-utils then resizes to multiples of patch x merge once, as
-        # the official processor would.  Before 2026-10-30 the default 14 was used for Qwen3-VL too, so its images
+        # the official processor would.  In an earlier version the default 14 was used for Qwen3-VL too, so its images
         # were resized to a multiple of 28 here and again to a multiple of 32 by the processor (two resamplings).
         images, videos = process_vision_info(messages, image_patch_size=self.patch)
         self._last_images = images      # the resized PIL images the processor got (E2 feature shift re-encodes them)
@@ -276,7 +273,7 @@ class Qwen25VL(BaseVLM):
             return self._generate_encoder_pruned(sample, multi_box, compressor)
         if compressor.stage == "llm_layer":
             return self._generate_layer_pruned(sample, multi_box, compressor)
-        if compressor.stage == "encoder+llm_layer":          # Nüwa (2026-11-07); refuses every model but Qwen2.5-VL
+        if compressor.stage == "encoder+llm_layer":          # Nüwa; refuses every model but Qwen2.5-VL
             return self._generate_two_stage_pruned(sample, multi_box, compressor)
         raise NotImplementedError(f"stage {compressor.stage} on {self.name}")
 
@@ -321,7 +318,7 @@ class Qwen25VL(BaseVLM):
         for a, b in zip(cu[:-1], cu[1:]):                                 # block-diagonal mask = per image
             w = torch.matmul(q[:, a:b], k[:, a:b].transpose(1, 2)) / math.sqrt(q.shape[-1])
             # official eager path (line 298): float32 softmax cast back to q's dtype; the head mean, query sum and
-            # 2x2 mean then run in that dtype (float32 throughout before 2026-10-30)
+            # 2x2 mean then run in that dtype (float32 throughout in an earlier version)
             w = torch.softmax(w, dim=-1, dtype=torch.float32).to(q.dtype)
             recv[a:b] = w.mean(0).sum(0)
         unit = self._merge_unit()
@@ -370,7 +367,7 @@ class Qwen25VL(BaseVLM):
         from ..methods.base import CompressionContext
         from ..methods.given import ADAPTER_OPS
         vit_store, vit_hooks = {}, []
-        # Nüwa (2026-11-07): vision blocks whose outputs are captured; asked before any hook exists (it may raise)
+        # Nüwa: vision blocks whose outputs are captured; asked before any hook exists (it may raise)
         mid_ids = (list(compressor.vit_mid_blocks(len(self.model.model.visual.blocks)))
                    if getattr(compressor, "needs_vit_mid_features", False) else [])
         if getattr(compressor, "needs_vit_attention", False):
@@ -383,7 +380,7 @@ class Qwen25VL(BaseVLM):
             def _capture_merger(mod, args, kwargs):
                 vit_store["merger_in"] = kwargs.get("x", args[0] if args else None)
             vit_hooks.append(self.model.model.visual.merger.register_forward_pre_hook(_capture_merger, with_kwargs=True))
-        # Nüwa (2026-11-07; nothing below runs for a compressor without these attributes): the outputs of the vision
+        # Nüwa (nothing below runs for a compressor without these attributes): the outputs of the vision
         # blocks mid_ids (needs_vit_mid_features, in the blocks' window order), and the vision attention implementation
         # for this forward (vit_attn_impl; restored afterwards)
         vit_mid: List[Any] = []
@@ -495,7 +492,7 @@ class Qwen25VL(BaseVLM):
                                           ctx.extra.get("given_ops"))
         return new_embeds, new_pos, keep, n_full
 
-    # .................................................................. E2 origin attribution probe (11-14)
+    # .................................................................. E2 origin attribution probe
     def _apply_seq_off(self, new_pos, keep_seq, visual_seq_idx, spans, input_ids, seq_off, ops):
         """Given-set seq_off: the non-visual token at sequence offset rel (< 0) from the image's first token keeps its
         own M-RoPE ids plus (dt, dh, dw).  Single image only (GivenSet checks); the token must not be visual and must be
@@ -830,7 +827,7 @@ class Qwen25VL(BaseVLM):
         (official: q_proj, k_proj, rotary of layer `rank_layer`, causal mask, softmax in float32, mean over heads).
         Implemented by calling the layer's attention with eager attention on a causal mask, so model-specific
         details stay the model's own code.  The head mean is taken in the attention dtype, as the official
-        torch.mean(attn_weights, dim=0) on the half-precision weights (float32 before 2026-10-30)."""
+        torch.mean(attn_weights, dim=0) on the half-precision weights (float32 in an earlier version)."""
         return self._layer_attention_probs(layer, hidden, kwargs)[0, :, q_index, :].mean(0)
 
     def _self_layer_attention_rows(self, layer, hidden, kwargs, rows):
@@ -937,7 +934,7 @@ class Qwen25VL(BaseVLM):
         Position ids: gather keeps the survivors' original ids.  Re-index renumbers the surviving sequence 0..L'-1
         after every stage AND, like the official LLaVA code (PyramidDrop pdrop_forward shifts decode positions by
         the dropped count; FastV likewise), continues decoding at L'_j + t in every layer j after the first stage
-        (L'_j = sequence length that layer saw at prefill, t = decode step).  Before 2026-10-23 the decode step kept
+        (L'_j = sequence length that layer saw at prefill, t = decode step).  In an earlier version the decode step kept
         the uncompressed position in re-index mode.
         Shapes (transformers 4.57.1): hidden (B,L,D); attention_mask (B,1,L,L) or None; position_embeddings
         ((3,B,L,hd),(3,B,L,hd)) for M-RoPE, ((B,L,hd),(B,L,hd)) for 1-D RoPE.
@@ -946,7 +943,7 @@ class Qwen25VL(BaseVLM):
         state holds its own reset closure (a reference cycle), so without clear() the tensors it keeps (layer k-1's
         eager attention map, layer inputs) wait for the cyclic garbage collector.  On InternVL (eager LLM) that grew
         GPU memory by ~0.16 GB per sample until rows hit CUDA OOM.
-        `spans` (2026-11-07, two-stage pruning): per image (start, end) of the visual tokens in `visual_seq_idx` when the
+        `spans` (two-stage pruning): per image (start, end) of the visual tokens in `visual_seq_idx` when the
         sequence was already pruned before the LLM (default None: the uncompressed spans from `grids`, as before); a
         compressor with needs_prev_layer_attention_map gets layer k-1's captured (B, H, L, L) eager weights as
         ctx.extra["prev_layer_attention_map"] at the first stage (Nüwa).
@@ -1130,7 +1127,7 @@ class Qwen25VL(BaseVLM):
                     by_img.setdefault(img, []).append((members, centre, vec))
                 probe_len = int(getattr(self, "_probe_len", 0)) if si == 0 else 0
                 if probe_len:                   # the probe's rows leave here (and the earlier layers' KV with them)
-                    # (11-08: also under reindexing, for the X3 ablation -- layers < K decode from the HF positions
+                    # (also under reindexing, for the X3 ablation -- layers < K decode from the HF positions
                     # shifted back by the probe, as with gather; layers >= K from the pruned length (decode_fix), which
                     # excludes the probe; test_dropped_probe_is_invisible_reindexed)
                     assert not merges and prune_kv and len(stages) == 1, \
@@ -1497,7 +1494,7 @@ class Qwen25VL(BaseVLM):
                                       "implemented (its layer 14 attends without a causal mask in the prefill)")
         tok = self.processor.tokenizer
         stage = None if compressor is None else compressor.stage
-        # resize as in the generation path: this image's own full-setting pixels x ratio (before 2026-10-30 the global
+        # resize as in the generation path: this image's own full-setting pixels x ratio (in an earlier version the global
         # max_pixels x ratio, which kept more than the ratio for images below the pixel cap; M3 / M4 only)
         inputs, metas, grids = self._prepare(sample, multi_box, resize_ratio=compressor.ratio if stage == "input" else None)
         vis_mask = inputs["input_ids"][0] == self.image_token_id

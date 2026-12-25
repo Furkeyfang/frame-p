@@ -1,4 +1,4 @@
-"""E8 for Nüwa (11-08): remove the row-0 tokens that official Nüwa's FINAL keep set holds, as E8 does for the
+"""E8 for Nüwa: remove the row-0 tokens that official Nüwa's FINAL keep set holds, as E8 does for the
 single-stage official methods (scripts/make_role_sets.py fam_strip; paper sec:inv-accident, fig:selection a).
 
   nuwa-xtop   the official final set K minus its row-0 tokens (k0 of them)
